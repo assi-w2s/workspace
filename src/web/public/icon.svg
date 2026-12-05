@@ -1,5 +1,26 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#161A14"/>
-  <rect x="96" y="96" width="320" height="320" rx="72" fill="#9DB462"/>
-  <path d="M160 196h192M160 256h140M160 316h168" stroke="#10140C" stroke-width="30" stroke-linecap="round"/>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#D4F57A"/>
+      <stop offset="0.55" stop-color="#7FD67A"/>
+      <stop offset="1" stop-color="#22B3A6"/>
+    </linearGradient>
+    <linearGradient id="spark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFD66B"/>
+      <stop offset="1" stop-color="#FF7A59"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <!-- a page of tasks -->
+  <rect x="104" y="132" width="272" height="276" rx="44" fill="#12150F"/>
+  <circle cx="164" cy="208" r="22" fill="#B5E061"/>
+  <path d="M153 208l8 8 15-16" fill="none" stroke="#12150F" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="204" y="198" width="132" height="20" rx="10" fill="#ECEFE4"/>
+  <circle cx="164" cy="272" r="22" fill="#B5E061"/>
+  <path d="M153 272l8 8 15-16" fill="none" stroke="#12150F" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="204" y="262" width="104" height="20" rx="10" fill="#ECEFE4"/>
+  <circle cx="164" cy="336" r="19" fill="none" stroke="#6B7560" stroke-width="7"/>
+  <rect x="204" y="326" width="118" height="20" rx="10" fill="#6B7560"/>
+  <!-- the spark -->
+  <path d="M388 72 C396 118 412 134 458 142 C412 150 396 166 388 212 C380 166 364 150 318 142 C364 134 380 118 388 72Z" fill="url(#spark)" stroke="#12150F" stroke-width="14" stroke-linejoin="round"/>
 </svg>

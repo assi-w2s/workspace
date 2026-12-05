@@ -7,6 +7,7 @@ import { api } from '../api.ts';
 import { useWs } from '../state.tsx';
 import { formatDate, today } from './Cell.tsx';
 import { announceChange, ViewTable } from './ViewTable.tsx';
+import { SectionIcon, usePageHue } from './icons.tsx';
 
 const storiesOf = (s: Sprint, columns: View['columns']): View => ({
   id: `sprint-${s.id}`, sectionId: 'sec-sprints', name: s.name,
@@ -18,6 +19,7 @@ const PHASE_LABEL = { current: 'Current', future: 'Next', past: 'Ended' } as con
 
 export function SprintsPage({ section }: { section: Page }) {
   const { boot, reload } = useWs();
+  usePageHue('pulse');
   const [form, setForm] = useState<{ name: string; startsOn: string; endsOn: string } | null>(null);
   const [edit, setEdit] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -60,7 +62,7 @@ export function SprintsPage({ section }: { section: Page }) {
   return (
     <div className="content">
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <h1 className="title">{section.title}</h1>
+        <div className="section-head"><SectionIcon name="pulse" big /><h1 className="title">{section.title}</h1></div>
         <p className="lede">Optional. A Story in a Sprint leaves the Backlog. Nothing moves on its own.</p>
         {sprints.length > 0 && !form && (
           <div className="row" style={{ marginTop: 6 }}>

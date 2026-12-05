@@ -4,6 +4,7 @@ import { BUILT_IN_SECTIONS, type Page, type View } from '../../core/model.ts';
 import { api } from '../api.ts';
 import { useWs } from '../state.tsx';
 import { Editor, SectionContext } from './Editor.tsx';
+import { SectionIcon, usePageHue } from './icons.tsx';
 import { useRowCount, ViewTable } from './ViewTable.tsx';
 
 const QUADRANT_COLOUR: Record<string, string> = {
@@ -37,6 +38,7 @@ export function SectionPage({ section }: { section: Page }) {
   const [showDone, setShowDone] = useState(false);
   const [title, setTitleDraft] = useState(section.title);
   const hasDoneToggle = views.some((v) => v.hideDone);
+  usePageHue(typeof section.props.icon === 'string' ? section.props.icon : undefined);
   // The body is read fresh on opening, so saves don't have to refresh the whole app.
   const [body, setBody] = useState<unknown>(undefined);
   useEffect(() => { api.page(section.id).then((r) => setBody(r.page.body ?? null)); }, [section.id]);
@@ -61,8 +63,11 @@ export function SectionPage({ section }: { section: Page }) {
   return (
     <div className="content">
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <div className="section-head">
+        <SectionIcon name={typeof section.props.icon === 'string' ? section.props.icon : undefined} big />
         <input className="title" aria-label="Section title" value={title} onChange={(e) => setTitleDraft(e.target.value)} onBlur={rename}
           onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
+        </div>
         {hasDoneToggle && (
           <div className="row" style={{ marginTop: 6 }}>
             <button className="btn" aria-pressed={showDone} onClick={() => setShowDone((s) => !s)}>Show done</button>

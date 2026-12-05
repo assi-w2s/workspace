@@ -6,7 +6,7 @@ import { ArrowLeft, ArrowRight, MagnifyingGlass, Plus, X } from '@phosphor-icons
 import type { Page } from '../../core/model.ts';
 import { api } from '../api.ts';
 import { useWs } from '../state.tsx';
-import { NamedIcon } from './icons.tsx';
+import { NamedIcon, SectionIcon } from './icons.tsx';
 
 function SectionLink({ s, onMove }: { s: Page; onMove: (dir: -1 | 1) => void }) {
   const { current, open } = useWs();
@@ -39,7 +39,7 @@ function SectionLink({ s, onMove }: { s: Page; onMove: (dir: -1 | 1) => void }) 
         }
       }}
     >
-      <NamedIcon name={typeof s.props.icon === 'string' ? s.props.icon : undefined} />
+      <SectionIcon name={typeof s.props.icon === 'string' ? s.props.icon : undefined} />
       <span className="nav-label">{s.title || 'Untitled'}</span>
     </button>
   );
@@ -72,7 +72,7 @@ export function Sidebar() {
 
   return (
     <nav className="sidebar" aria-label="Sections">
-      <div className="brand"><i aria-hidden="true" />Workspace</div>
+      <div className="brand"><img src="/icon.svg" alt="" />Workspace</div>
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <SortableContext items={order.map((s) => s.id)} strategy={verticalListSortingStrategy}>
           {order.map((s) => <SectionLink key={s.id} s={s} onMove={(d) => move(s.id, d)} />)}
@@ -83,14 +83,14 @@ export function Sidebar() {
         await reload();
         open(p.id);
       }}>
-        <Plus size={16} aria-hidden="true" />New section
+        <span className="ico plain" aria-hidden="true"><Plus size={15} /></span>New section
       </button>
       <div className="sep" />
       <button className="nav quiet" aria-current={current === 'settings' ? 'page' : undefined} onClick={() => open('settings')}>
-        <NamedIcon name="gear" />Settings
+        <span className="ico plain" aria-hidden="true"><NamedIcon name="gear" size={15} /></span>Settings
       </button>
       <button className="nav quiet" aria-current={current === 'trash' ? 'page' : undefined} onClick={() => open('trash')}>
-        <NamedIcon name="trash" />Trash
+        <span className="ico plain" aria-hidden="true"><NamedIcon name="trash" size={15} /></span>Trash
       </button>
     </nav>
   );

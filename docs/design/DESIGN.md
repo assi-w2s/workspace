@@ -1,6 +1,6 @@
 # Design
 
-Approved by the owner on 2026-12-05 from the mockups on the design canvas (https://claude.ai/artifact/FpLBpD3npuUwDmPJAJdfy9; copies in `mockups/`). Calm and dense like Notion; dark olive is the default theme.
+Approved by the owner on 2026-12-05 from the mockups on the design canvas (https://claude.ai/artifact/FpLBpD3npuUwDmPJAJdfy9; copies in `mockups/`). Calm and dense like Notion; dark olive is the default theme. Livened up on 2026-12-05 at the owner's request ("less bleak, a bit more fun"): a brighter lime accent, a hue per Section, a lime-to-teal gradient for the brand and highlights, and a soft glow at the top of each page in its Section's hue.
 
 ## Layout
 - Left sidebar (220–240 px): Sections (Documentation, Meetings, Manuals, Action items, Backlog, Sprints) in the owner's order (drag, or ⌥↑ ⌥↓), then "New section", Settings and Trash.
@@ -18,28 +18,32 @@ The Mac system font (San Francisco, via `-apple-system, system-ui`), weights 400
 ## Colours (dark, default)
 | Token | Hex | Use |
 |---|---|---|
-| bg | `#161A14` | page background |
-| surface | `#1B2018` | sidebar, tab bar, quiet panels |
-| active | `#2A3225` | selected sidebar item |
-| border | `#2E3629` | frames, dividers |
-| rule | `#252B21` | table row rules |
-| ink | `#E6E8DF` | primary text |
-| ink-2 | `#C2C7B8` | secondary text |
-| muted | `#A3A99A` | labels, column heads |
-| faint | `#8C9283` | hints, counts |
-| accent | `#9DB462` | primary buttons (text `#10140C`), active tab line, progress |
-| link | `#B5C77E` / hover `#CFDD9E` | links |
-| urgent | `#F08A4B` | Important & urgent, overdue dates |
-| amber | `#D9B44A` | Urgent & not important |
+| bg | `#12150F` | page background |
+| surface | `#171C13` | sidebar, tab bar, quiet panels |
+| active | `#242C1D` | selected sidebar item |
+| border | `#2B3424` | frames, dividers |
+| rule | `#20271B` | table row rules |
+| ink | `#ECEFE4` | primary text |
+| ink-2 | `#C9CFBD` | secondary text |
+| muted | `#A6AE98` | labels, column heads |
+| faint | `#8E9682` | hints, counts |
+| accent | `#B5E061` | primary buttons (text `#10150A`, gradient in dark), active tab line, progress |
+| link | `#C3E57E` / hover `#DDF2AE` | links |
+| urgent | `#FF8A5C` | Important & urgent, overdue dates |
+| amber | `#F2C14E` | Urgent & not important |
 | pill not started | bg `#2A3026` / fg `#C2C7B8` | |
 | pill in progress | bg `#2F3B22` / fg `#C5D98C` | |
 | pill done | bg `#22392A` / fg `#9FD4A8` | |
 | pill type | bg `#2B2F45` / fg `#C3C8F0` | |
 | mention / drag row | `#263020` | |
 | tags t1–t8 | gray, brown, orange, yellow, green, blue, purple, pink tints (see `theme.css`) | option tags |
-| pop | `#20261C` | floating lists and panels |
+| pop | `#1C2217` | floating lists and panels |
+| gradient | `#D4F57A` → `#7FD67A` → `#22B3A6` | brand, active tab line, primary buttons, counts |
+| Section hues | blue `#6CB4FF`, violet `#B79CFF`, amber `#F2C14E`, coral `#FF8A5C`, lime `#B5E061`, teal `#4FD1C5` | sidebar chips, Section headings, page glow |
 
-A light theme is a setting, derived from the first mockup round (white ground, ink `#1F1F1E`, accent `#0F766E`).
+A light theme is a setting, derived from the first mockup round (white ground, ink `#1C2017`, accent `#0E8A7A`), with darker versions of the same Section hues.
 
 ## Icons
-Inline stroke icons (1.8 px), Phosphor in the app. No emoji.
+Inline stroke icons (1.8 px), Phosphor in the app. No emoji. Each Section icon sits in a rounded chip tinted with its hue: Documentation blue, Meetings violet, Manuals amber, Action items coral, Backlog lime, Sprints teal (new Sections: blue).
+
+App icon (`src/web/public/icon.svg`, PNGs rendered from it): a lime-to-teal gradient tile with a dark page of three tasks (two done, one open) and an orange spark at the corner: docs + tasks + a spark of something new.
