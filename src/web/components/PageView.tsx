@@ -17,6 +17,7 @@ export function PageView({ id }: { id: string }) {
   const [page, setPage] = useState<Page | null>(null);
   const [backlinks, setBacklinks] = useState<Backlink[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [showEmpty, setShowEmpty] = useState(false);
   const [title, setTitleDraft] = useState('');
 
@@ -45,9 +46,10 @@ export function PageView({ id }: { id: string }) {
       const next = await api.update(page.id, patch);
       setPage(next);
       rememberTitle(next);
+      setSaveError(null);
       announceChange();
     } catch (e) {
-      setError((e as Error).message);
+      setSaveError((e as Error).message);
     }
   };
   const setProp = (pid: string) => (v: PropertyValue) => {
@@ -77,6 +79,7 @@ export function PageView({ id }: { id: string }) {
           onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
       </div>
 
+      {saveError && <p className="error" role="alert">{saveError} <button className="linkbtn" onClick={() => setSaveError(null)}>Dismiss</button></p>}
       <dl className="props">
         <dt>Type</dt>
         <dd>

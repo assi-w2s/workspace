@@ -7,7 +7,7 @@ async function addRow(page: Page, viewName: string, title: string) {
   await view(page, viewName).getByRole('button', { name: '+ New' }).click();
   await view(page, viewName).getByRole('textbox').fill(title);
   await view(page, viewName).getByRole('textbox').press('Enter');
-  await expect(view(page, viewName).getByRole('button', { name: title })).toBeVisible();
+  await expect(view(page, viewName).getByRole('button', { name: title, exact: true })).toBeVisible();
 }
 
 test('first run shows the default Sections, dark by default', async ({ page }) => {
@@ -41,7 +41,7 @@ test('a Story: WS id, properties at the top, body with an @ link, "Linked from",
   await addRow(page, 'Epics', 'Recipes');
 
   // Link the Story to its Epic and give it points.
-  await view(page, 'Stories').getByRole('button', { name: 'Picture reuse' }).click();
+  await view(page, 'Stories').getByRole('button', { name: 'Picture reuse', exact: true }).click();
   await page.getByRole('button', { name: /empty/ }).click();
   await page.getByRole('spinbutton', { name: 'Points' }).fill('5');
   await page.getByRole('spinbutton', { name: 'Points' }).press('Enter');

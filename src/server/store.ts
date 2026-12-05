@@ -153,7 +153,12 @@ export class Store {
   deleteType(id: string): void {
     const t = this.types().find((x) => x.id === id);
     if (t?.builtin) throw new Invalid('Epic and Story are built in and cannot be deleted.');
-    this.db.prepare('DELETE FROM types WHERE id = ?').run(id);
+    this.tx(() => {
+      this.db.prepare('DELETE FROM types WHERE id = ?').run(id);
+      // Pages that had the Type lose it.
+      const rows = this.db.prepare("SELECT id, types FROM pages WHERE EXISTS (SELECT 1 FROM json_each(pages.types) WHERE value = ?)").all(id) as { id: string; types: string }[];
+      for (const r of rows) this.db.prepare('UPDATE pages SET types = ? WHERE id = ?').run(JSON.stringify((JSON.parse(r.types) as string[]).filter((x) => x !== id)), r.id);
+    });
   }
 
   saveProperty(p: Property): Property {

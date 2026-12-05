@@ -71,10 +71,43 @@ export function SettingsPage() {
         <button className="btn primary" onClick={async () => { await put('repos', repos.split('\n').map((r) => r.trim()).filter(Boolean)); setSaved(true); }}>Save repos</button>
         {saved && <span className="dim">Saved.</span>}
       </div>
+      <TypesEditor />
       <div>
         <strong>People</strong>
         <p className="dim" style={{ margin: '4px 0' }}>{boot.people.map((p) => p.name).join(', ') || 'No one yet. Add people from a Person property on any Page.'}</p>
       </div>
     </div>
+  );
+}
+
+function TypesEditor() {
+  const { boot, reload } = useWs();
+  const [error, setError] = useState<string | null>(null);
+  const [name, setName] = useState('');
+  const run = async (f: () => Promise<unknown>) => {
+    try { await f(); setError(null); await reload(); announceChange(); } catch (e) { setError((e as Error).message); }
+  };
+  return (
+    <section aria-label="Types" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <strong>Types</strong>
+      <span className="dim">A Page can have several Types. Epic and Story are built in, and a Page can't be both.</span>
+      {error && <p className="error" role="alert">{error}</p>}
+      <ul className="vs-list">
+        {boot.types.map((t) => (
+          <li key={t.id} className="row">
+            <input className="field" aria-label={`Name of type ${t.name}`} defaultValue={t.name}
+              onBlur={(e) => { const n = e.target.value.trim(); if (n && n !== t.name) run(() => api.saveType({ ...t, name: n })); }} />
+            {t.builtin ? <span className="faint">built in</span> : (
+              <button className="btn" onClick={() => window.confirm(`Delete the type ${t.name}? Pages keep their content and lose this Type.`) && run(() => api.deleteType(t.id))}>Delete</button>
+            )}
+          </li>
+        ))}
+      </ul>
+      <div className="row">
+        <input className="field" placeholder="New type" aria-label="New type name" value={name} onChange={(e) => setName(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && name.trim() && run(async () => { await api.newType({ name: name.trim() }); setName(''); })} />
+        <button className="btn" disabled={!name.trim()} onClick={() => run(async () => { await api.newType({ name: name.trim() }); setName(''); })}>Add type</button>
+      </div>
+    </section>
   );
 }

@@ -18,7 +18,7 @@ function quadrantOf(v: View): string | null {
 
 function QuadrantHeading({ view, showDone }: { view: View; showDone: boolean }) {
   const q = quadrantOf(view)!;
-  const n = useRowCount(view.id, showDone);
+  const n = useRowCount(view.id, showDone, JSON.stringify([view.filter, view.sort, view.hideDone]));
   const colour = QUADRANT_COLOUR[q] ?? 'var(--faint)';
   return (
     <h2 className="quadrant" style={{ color: colour }}>

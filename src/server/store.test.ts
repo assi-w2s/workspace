@@ -121,6 +121,8 @@ test('built-in Properties and Types cannot be deleted; others clear their values
   const p = s.createPage({ title: 'x', types: ['doc'], props: { tags: ['a'] } });
   s.deleteProperty('tags');
   assert.equal(s.page(p.id).props.tags, undefined);
+  s.deleteType('doc');
+  assert.deepEqual(s.page(p.id).types, [], 'Pages lose a deleted Type');
 });
 
 test('data survives closing and reopening the file', () => {

@@ -20,14 +20,14 @@ Each check below is something the user can try in the running app. A check count
 - [x] Deleting a Page moves it to Trash; it can be restored, and Trash empties after 30 days.
 
 ### Properties
-- [ ] Add a column from a View and choose its kind: text, number, date, Select (one or several), Status, person, relation, checkbox, URL.
-- [ ] Select and Status options can be added on the spot from a cell. Each Status option belongs to one of three groups: not started, in progress, done.
-- [ ] People are one list; a new person can be added from a cell, and a cell can hold several people.
-- [ ] `id`, `created` and `last edited` are automatic and can't be edited.
+- [x] Add a column from a View and choose its kind: text, number, date, Select (one or several), Status, person, relation, checkbox, URL.
+- [x] Select and Status options can be added on the spot from a cell. Each Status option belongs to one of three groups: not started, in progress, done.
+- [x] People are one list; a new person can be added from a cell, and a cell can hold several people.
+- [x] `id`, `created` and `last edited` are automatic and can't be edited.
 
 ### Types, Views and Sections
-- [ ] Types can be created, renamed and deleted. A Page can have several Types, but never both Epic and Story.
-- [ ] A View filters the Database (several conditions, AND), sorts, groups by a Select or Status, and shows, hides, reorders and resizes columns. Table layout only.
+- [x] Types can be created, renamed and deleted. A Page can have several Types, but never both Epic and Story.
+- [x] A View filters the Database (several conditions, AND), sorts, groups by a Select or Status, and shows, hides, reorders and resizes columns. Table layout only.
 - [x] A Page added inside a View takes that View's filter values (added under Meetings → Type is Meeting).
 - [ ] A Section is a Page in the sidebar whose body holds Views as blocks, stacked in one column, with text around them.
 - [ ] First run creates the default Sections, Types and Views below, and all of them can be edited or deleted.
@@ -46,8 +46,8 @@ Each check below is something the user can try in the running app. A check count
 
 ### Tasks
 - [x] Epics and Stories get visible ids WS-1, WS-2… from one shared counter.
-- [ ] A Story relates to at most one Epic. An Epic shows the sum of its Stories' points.
-- [ ] Dragging a Story above another changes its Rank, and the order holds.
+- [x] A Story relates to at most one Epic. An Epic shows the sum of its Stories' points.
+- [x] Dragging a Story above another changes its Rank, and the order holds.
 - [ ] Sprints are off until the user creates the first one: the Sprints Section is always in the sidebar and shows "Create your first sprint"; the Sprint column appears once a Sprint exists.
 - [ ] A Sprint has a name and start and end dates, prefilled at 2 weeks. Sprints can't overlap. A Story's Sprint column shows current, past, future or Backlog.
 - [ ] When a Sprint that has ended still has unfinished Stories, the app offers to move them to the next Sprint, or to the Backlog if there is none. Nothing else happens automatically.

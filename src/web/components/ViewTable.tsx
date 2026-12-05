@@ -1,115 +1,267 @@
-// One View as a table: its columns, its rows, and a "+ New" row that adds a Page with the View's filter values.
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import type { Page, View } from '../../core/model.ts';
+// One View as a table: editable cells, resizable columns, groups, drag-to-rank, and "+ New" rows
+// that add a Page with the View's filter values.
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
+import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import { DotsSixVertical, SlidersHorizontal } from '@phosphor-icons/react';
+import type { Page, PropertyValue, View, ViewColumn } from '../../core/model.ts';
 import { visibleId } from '../../core/git.ts';
+import { groupRows } from '../../core/views.ts';
+import { dropNeighbours } from '../../core/viewEdit.ts';
 import { api } from '../api.ts';
 import { useWs } from '../state.tsx';
 import { formatDate, rememberTitle, Value } from './Cell.tsx';
+import { PropertyEditor } from './PropertyEditor.tsx';
+import { AUTO_LABEL, ViewSettings } from './ViewSettings.tsx';
 
-const AUTO: Record<string, string> = { id: 'Id', title: 'Title', type: 'Type', created: 'Created', last_edited: 'Last edited', branches: 'Branches', linked_from: 'Linked from' };
-
-export function useRows(viewId: string, showDone: boolean) {
+export function useRows(viewId: string, showDone: boolean, version = '') {
   const [rows, setRows] = useState<Page[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const refresh = useCallback(() => {
     api.rows(viewId, showDone).then((r) => { r.forEach(rememberTitle); setRows(r); setError(null); }).catch((e: Error) => setError(e.message));
-  }, [viewId, showDone]);
+  }, [viewId, showDone, version]);
   useEffect(refresh, [refresh]);
   useEffect(() => {
     window.addEventListener('ws:changed', refresh);
     return () => window.removeEventListener('ws:changed', refresh);
   }, [refresh]);
-  return { rows, error, refresh };
+  return { rows, setRows, error, refresh };
 }
 
 /** Any edit anywhere tells open tables to reload. */
 export const announceChange = () => window.dispatchEvent(new Event('ws:changed'));
 
-export function ViewTable({ view, heading, showDone = false }: { view: View; heading?: ReactNode; showDone?: boolean }) {
-  const { boot, props, open } = useWs();
-  const { rows, error } = useRows(view.id, showDone);
-  const [draft, setDraft] = useState<string | null>(null);
-  const cols = view.columns.filter((c) => !c.hidden);
-  const typeName = (id: string) => boot.types.find((t) => t.id === id)?.name ?? id;
+export function useRowCount(viewId: string, showDone: boolean, version = ''): number | null {
+  return useRows(viewId, showDone, version).rows?.length ?? null;
+}
 
-  const add = async () => {
-    const title = (draft ?? '').trim();
-    setDraft(null);
-    if (!title) return;
-    await api.create({ title, viewId: view.id });
+export function ViewTable({ view: saved, heading, showDone = false }: { view: View; heading?: ReactNode; showDone?: boolean }) {
+  const { props, reload } = useWs();
+  const { rows, setRows, error } = useRows(saved.id, showDone, JSON.stringify([saved.filter, saved.sort, saved.hideDone]));
+  const [settings, setSettings] = useState(false);
+  const [widths, setWidths] = useState<Record<string, number>>({});
+  const [failed, setFailed] = useState<string | null>(null);
+  const view = saved;
+  const cols = view.columns.filter((c) => !c.hidden);
+  const group = view.groupBy ? props.get(view.groupBy) : undefined;
+  const rankOrdered = view.sort[0]?.field === 'rank' && !group;
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  const onDragEnd = async ({ active, over }: DragEndEvent) => {
+    if (!rows || !over) return;
+    const ids = rows.map((r) => r.id);
+    const n = dropNeighbours(ids, String(active.id), String(over.id));
+    if (!n) return;
+    setRows(arrayMove(rows, ids.indexOf(String(active.id)), ids.indexOf(String(over.id))));
+    try {
+      await api.move(String(active.id), n.before, n.after);
+    } catch (e) {
+      setFailed((e as Error).message);
+    }
     announceChange();
   };
 
-  const cell = (p: Page, field: string): ReactNode => {
-    switch (field) {
-      case 'title':
-        return <button className="rowlink" onClick={(e) => open(p.id, { newTab: e.metaKey })}>{p.title || 'Untitled'}</button>;
-      case 'id':
-        return p.number !== null ? <span className="dim" style={{ whiteSpace: 'nowrap' }}>{visibleId(p.number)}</span> : null;
-      case 'type':
-        return <span className="pills">{p.types.map((t) => <span key={t} className="pill type">{typeName(t)}</span>)}</span>;
-      case 'created':
-        return <span className="dim">{formatDate(p.createdAt)}</span>;
-      case 'last_edited':
-        return <span className="dim">{formatDate(p.updatedAt)}</span>;
-      case 'branches':
-      case 'linked_from':
-        return null; // shown on the page; a count column comes with the git branch
-      default: {
-        const prop = props.get(field);
-        if (!prop) return null;
-        if (field === 'points' && p.types.includes('epic')) {
-          return <span>{String(p.props.points_done ?? 0)} / {String(p.props.points ?? 0)}</span>;
-        }
-        return <Value prop={prop} value={p.props[field] ?? null} page={p} />;
-      }
-    }
+  const saveWidth = async (field: string, width: number) => {
+    const columns: ViewColumn[] = view.columns.map((c) => (c.field === field ? { ...c, width } : c));
+    await api.saveView({ ...view, columns });
+    await reload();
   };
 
-  const label = (field: string) => AUTO[field] ?? props.get(field)?.name ?? field;
-  const numeric = (field: string) => props.get(field)?.kind === 'number';
+  const width = (c: ViewColumn) => widths[c.field] ?? c.width;
+  const numeric = (field: string) => props.get(field)?.kind === 'number' || field === 'points';
+  const label = (field: string) => AUTO_LABEL[field] ?? props.get(field)?.name ?? field;
+
+  const body = (list: Page[], groupValue?: string | null) => (
+    <>
+      {list.map((p) => <Row key={p.id} page={p} cols={cols} draggable={rankOrdered} onError={setFailed} />)}
+      <NewRow view={view} span={cols.length + (rankOrdered ? 1 : 0)} extra={group && groupValue ? { [group.id]: group.multiple ? [groupValue] : groupValue } : undefined} />
+    </>
+  );
+
+  const table = (
+    <table className="grid" style={{ tableLayout: Object.keys(widths).length || cols.some((c) => c.width) ? 'fixed' : undefined }}>
+      <thead>
+        <tr>
+          {rankOrdered && <th style={{ width: 28 }} aria-label="Drag" />}
+          {cols.map((c) => (
+            <th key={c.field} aria-label={label(c.field)} className={numeric(c.field) ? 'num' : undefined} style={{ width: width(c) ?? (c.field === 'title' ? '40%' : undefined), position: 'relative' }}>
+              {label(c.field)}
+              <Resizer
+                onResize={(w) => setWidths((x) => ({ ...x, [c.field]: w }))}
+                onDone={(w) => saveWidth(c.field, w)}
+                label={label(c.field)}
+              />
+            </th>
+          ))}
+        </tr>
+      </thead>
+      {group ? (
+        groupRows(rows ?? [], group).map((g) => (
+          <tbody key={g.key ?? 'none'}>
+            <tr className="grouprow"><td colSpan={cols.length}>{g.label} <span className="faint">{g.rows.length}</span></td></tr>
+            {body(g.rows, g.key)}
+          </tbody>
+        ))
+      ) : (
+        <tbody>
+          {rankOrdered ? (
+            <SortableContext items={(rows ?? []).map((r) => r.id)} strategy={verticalListSortingStrategy}>{body(rows ?? [])}</SortableContext>
+          ) : body(rows ?? [])}
+        </tbody>
+      )}
+    </table>
+  );
 
   return (
     <section className="view" aria-label={view.name}>
-      {heading ?? <h2>{view.name}</h2>}
+      <div className="viewhead">
+        {heading ?? <h2>{view.name}</h2>}
+        <button className="icon quiet" aria-label={`View settings for ${view.name}`} aria-expanded={settings} onClick={() => setSettings((s) => !s)}>
+          <SlidersHorizontal size={14} />
+        </button>
+      </div>
+      {settings && <ViewSettings view={view} onClose={() => setSettings(false)} />}
       {error && <p className="error">Couldn't load this view: {error}</p>}
+      {failed && <p className="error" role="alert">{failed} <button className="linkbtn" onClick={() => setFailed(null)}>Dismiss</button></p>}
       <div className="frame">
-        <table className="grid">
-          <thead>
-            <tr>{cols.map((c) => <th key={c.field} className={numeric(c.field) ? 'num' : undefined} style={c.width ? { width: c.width } : c.field === 'title' ? { width: '40%' } : undefined}>{label(c.field)}</th>)}</tr>
-          </thead>
-          <tbody>
-            {rows?.map((p) => (
-              <tr key={p.id}>{cols.map((c) => <td key={c.field} className={numeric(c.field) ? 'num' : undefined}>{cell(p, c.field)}</td>)}</tr>
-            ))}
-            <tr className="newrow">
-              <td colSpan={cols.length}>
-                {draft === null ? (
-                  <button onClick={() => setDraft('')}>+ New</button>
-                ) : (
-                  <input
-                    autoFocus
-                    aria-label={`New page in ${view.name}`}
-                    placeholder="Title, then Enter"
-                    value={draft}
-                    onChange={(e) => setDraft(e.target.value)}
-                    onBlur={add}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') add();
-                      if (e.key === 'Escape') setDraft(null);
-                    }}
-                    style={{ border: 0, background: 'none', outline: 'none', width: '100%' }}
-                  />
-                )}
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        {rankOrdered ? <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>{table}</DndContext> : table}
       </div>
     </section>
   );
 }
 
-export function useRowCount(viewId: string, showDone: boolean): number | null {
-  return useRows(viewId, showDone).rows?.length ?? null;
+function Resizer({ onResize, onDone, label }: { onResize: (w: number) => void; onDone: (w: number) => void; label: string }) {
+  const start = useRef<{ x: number; w: number } | null>(null);
+  const last = useRef(0);
+  return (
+    <span
+      className="resizer"
+      role="separator"
+      aria-label={`Resize ${label}`}
+      aria-orientation="vertical"
+      onPointerDown={(e) => {
+        const th = (e.target as HTMLElement).parentElement!;
+        start.current = { x: e.clientX, w: th.getBoundingClientRect().width };
+        (e.target as HTMLElement).setPointerCapture(e.pointerId);
+        e.preventDefault();
+      }}
+      onPointerMove={(e) => {
+        if (!start.current) return;
+        last.current = Math.max(60, Math.round(start.current.w + e.clientX - start.current.x));
+        onResize(last.current);
+      }}
+      onPointerUp={() => {
+        if (start.current && last.current) onDone(last.current);
+        start.current = null;
+      }}
+    />
+  );
+}
+
+function Row({ page: p, cols, draggable, onError }: { page: Page; cols: ViewColumn[]; draggable: boolean; onError: (m: string) => void }) {
+  const { boot, props, open } = useWs();
+  const sortable = useSortable({ id: p.id, disabled: !draggable });
+  const style: CSSProperties = draggable
+    ? { transform: CSS.Transform.toString(sortable.transform), transition: sortable.transition, position: 'relative', zIndex: sortable.isDragging ? 2 : undefined }
+    : {};
+  const typeName = (id: string) => boot.types.find((t) => t.id === id)?.name ?? id;
+  const numeric = (field: string) => props.get(field)?.kind === 'number' || field === 'points';
+
+  const auto = (field: string): ReactNode => {
+    switch (field) {
+      case 'title': return <button className="rowlink" onClick={(e) => open(p.id, { newTab: e.metaKey })}>{p.title || 'Untitled'}</button>;
+      case 'id': return p.number !== null ? <span className="dim" style={{ whiteSpace: 'nowrap' }}>{visibleId(p.number)}</span> : null;
+      case 'type': return <span className="pills">{p.types.map((t) => <span key={t} className="pill type">{typeName(t)}</span>)}</span>;
+      case 'created': return <span className="dim">{formatDate(p.createdAt)}</span>;
+      case 'last_edited': return <span className="dim">{formatDate(p.updatedAt)}</span>;
+      default: return null; // branches and linked_from show on the Page
+    }
+  };
+
+  return (
+    <tr ref={sortable.setNodeRef} style={style} className={sortable.isDragging ? 'dragging' : undefined}>
+      {draggable && (
+        <td className="grip">
+          <button className="icon quiet" aria-label={`Drag ${p.title || 'Untitled'} to reorder`} {...sortable.attributes} {...sortable.listeners}>
+            <DotsSixVertical size={14} />
+          </button>
+        </td>
+      )}
+      {cols.map((c) => {
+        const prop = props.get(c.field);
+        const derived = c.field === 'points' && p.types.includes('epic');
+        return (
+          <td key={c.field} className={numeric(c.field) ? 'num' : undefined}>
+            {derived ? <span>{String(p.props.points_done ?? 0)} / {String(p.props.points ?? 0)}</span>
+              : prop ? <EditableCell page={p} propId={c.field} onError={onError} />
+              : auto(c.field)}
+          </td>
+        );
+      })}
+    </tr>
+  );
+}
+
+/** Shows the value; a click (or Enter) edits it in place. */
+function EditableCell({ page: fromServer, propId, onError }: { page: Page; propId: string; onError: (m: string) => void }) {
+  const { props } = useWs();
+  const prop = props.get(propId)!;
+  const [editing, setEditing] = useState(false);
+  // The new value shows at once; the server copy follows.
+  const [local, setLocal] = useState<{ v: PropertyValue } | null>(null);
+  useEffect(() => setLocal(null), [fromServer]);
+  const page = local ? { ...fromServer, props: { ...fromServer.props, [propId]: local.v } } : fromServer;
+  const set = async (v: PropertyValue) => {
+    setLocal({ v });
+    try {
+      await api.update(page.id, { props: { [propId]: v } });
+    } catch (e) {
+      onError((e as Error).message);
+    }
+    if (prop.kind !== 'select' || !prop.multiple) setEditing(false);
+    announceChange();
+  };
+  if (editing) {
+    return (
+      <span className="cell-edit" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setTimeout(() => setEditing(false), 160); }}
+        onKeyDown={(e) => e.key === 'Escape' && setEditing(false)}>
+        <PropertyEditor prop={prop} page={page} set={set} autoFocus />
+      </span>
+    );
+  }
+  return (
+    <button className="cell" aria-label={`Edit ${prop.name}`} onClick={() => setEditing(true)}>
+      <Value prop={prop} value={page.props[propId] ?? null} page={page} />
+    </button>
+  );
+}
+
+function NewRow({ view, span, extra }: { view: View; span: number; extra?: Record<string, PropertyValue> }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const add = async () => {
+    const title = (draft ?? '').trim();
+    setDraft(null);
+    if (!title) return;
+    await api.create({ title, viewId: view.id, props: extra });
+    announceChange();
+  };
+  return (
+    <tr className="newrow">
+      <td colSpan={span}>
+        {draft === null ? (
+          <button onClick={() => setDraft('')}>+ New</button>
+        ) : (
+          <input autoFocus aria-label={`New page in ${view.name}`} placeholder="Title, then Enter" value={draft}
+            onChange={(e) => setDraft(e.target.value)} onBlur={add}
+            onKeyDown={(e) => { if (e.key === 'Enter') add(); if (e.key === 'Escape') setDraft(null); }}
+            style={{ border: 0, background: 'none', outline: 'none', width: '100%' }} />
+        )}
+      </td>
+    </tr>
+  );
 }
