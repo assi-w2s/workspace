@@ -8,6 +8,7 @@ import { useWs } from '../state.tsx';
 import { formatDate, today } from './Cell.tsx';
 import { announceChange, ViewTable } from './ViewTable.tsx';
 import { SectionIcon, usePageHue } from './icons.tsx';
+import { confirm } from './Confirm.tsx';
 
 const storiesOf = (s: Sprint, columns: View['columns']): View => ({
   id: `sprint-${s.id}`, sectionId: 'sec-sprints', name: s.name,
@@ -112,7 +113,7 @@ function SprintEditor({ sprint, onDone }: { sprint: Sprint; onDone: () => void }
       <input className="field" type="date" aria-label="Starts on" value={s.startsOn} onChange={(e) => setS({ ...s, startsOn: e.target.value })} />
       <input className="field" type="date" aria-label="Ends on" value={s.endsOn} onChange={(e) => setS({ ...s, endsOn: e.target.value })} />
       <button className="btn primary" onClick={() => run(() => api.saveSprint(s))}>Save</button>
-      <button className="btn" onClick={() => window.confirm(`Delete ${sprint.name}? Its Stories go back to the Backlog.`) && run(() => api.deleteSprint(sprint.id))}>Delete</button>
+      <button className="btn" onClick={async () => (await confirm({ title: `Delete ${sprint.name}?`, body: "Its Stories go back to the Backlog. This can't be undone.", action: 'Delete sprint', permanent: true })) && run(() => api.deleteSprint(sprint.id))}>Delete</button>
       <button className="btn" onClick={onDone}>Cancel</button>
       {error && <span className="error" role="alert">{error}</span>}
     </span>

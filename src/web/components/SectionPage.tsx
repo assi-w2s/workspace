@@ -5,6 +5,7 @@ import { api } from '../api.ts';
 import { useWs } from '../state.tsx';
 import { Editor, SectionContext } from './Editor.tsx';
 import { SectionIcon, usePageHue } from './icons.tsx';
+import { confirm } from './Confirm.tsx';
 import { useRowCount, ViewTable } from './ViewTable.tsx';
 
 const QUADRANT_COLOUR: Record<string, string> = {
@@ -82,7 +83,7 @@ export function SectionPage({ section }: { section: Page }) {
       </SectionContext.Provider>
       {!BUILT_IN_SECTIONS.includes(section.id) && <div className="row">
         <button className="btn" onClick={async () => {
-          if (!window.confirm(`Move the ${section.title} Section to Trash? Its Pages stay in the Database.`)) return;
+          if (!(await confirm({ title: `Move the “${section.title}” Section to Trash?`, body: 'Its Pages stay in the Database. You can restore the Section from Trash for 30 days.', action: 'Move to Trash' }))) return;
           await api.trash(section.id);
           close(section.id);
           await reload();

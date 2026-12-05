@@ -6,6 +6,7 @@ import { api } from '../api.ts';
 import { useWs } from '../state.tsx';
 import { formatDate } from './Cell.tsx';
 import { announceChange } from './ViewTable.tsx';
+import { confirm } from './Confirm.tsx';
 
 export function TrashPage() {
   const { open } = useWs();
@@ -98,7 +99,7 @@ function TypesEditor() {
             <input className="field" aria-label={`Name of type ${t.name}`} defaultValue={t.name}
               onBlur={(e) => { const n = e.target.value.trim(); if (n && n !== t.name) run(() => api.saveType({ ...t, name: n })); }} />
             {t.builtin ? <span className="faint">built in</span> : (
-              <button className="btn" onClick={() => window.confirm(`Delete the type ${t.name}? Pages keep their content and lose this Type.`) && run(() => api.deleteType(t.id))}>Delete</button>
+              <button className="btn" onClick={async () => (await confirm({ title: `Delete the Type “${t.name}”?`, body: "Pages keep their content and lose this Type. This can't be undone.", action: 'Delete type', permanent: true })) && run(() => api.deleteType(t.id))}>Delete</button>
             )}
           </li>
         ))}

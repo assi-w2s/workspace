@@ -99,12 +99,24 @@ test('tabs: ⌘-click opens a new tab; closing one keeps the others', async ({ p
   await expect(tabs.filter({ hasText: 'Manuals' })).toHaveCount(0);
 });
 
-test('trash and restore', async ({ page }) => {
+test('trash asks first, then restores', async ({ page }) => {
   await page.goto('/');
   await section(page, 'Documentation').click();
   await addRow(page, 'Documents', 'Old notes');
   await view(page, 'Documents').getByRole('button', { name: 'Old notes' }).click();
+  const ask = page.getByRole('alertdialog', { name: 'Move “Old notes” to Trash?' });
+  // Cancel and Escape keep the Page.
   await page.getByRole('button', { name: 'Move to Trash' }).click();
+  await expect(ask.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await ask.getByRole('button', { name: 'Cancel' }).click();
+  await page.getByRole('button', { name: 'Move to Trash' }).click();
+  await page.keyboard.press('Escape');
+  await expect(ask).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue('Old notes');
+  // Confirming moves it.
+  await page.getByRole('button', { name: 'Move to Trash' }).click();
+  await ask.getByRole('button', { name: 'Move to Trash' }).click();
+  await expect(page.getByRole('textbox', { name: 'Title', exact: true })).toHaveCount(0);
   await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Trash' }).click();
   await page.getByRole('row', { name: /Old notes/ }).getByRole('button', { name: 'Restore' }).click();
   await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue('Old notes');

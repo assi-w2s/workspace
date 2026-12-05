@@ -156,8 +156,8 @@ test('Types: create, rename, delete; never both Epic and Story; one Epic per Sto
   await types.getByRole('textbox', { name: 'Name of type Idea' }).fill('Ideas');
   await types.getByRole('textbox', { name: 'Name of type Idea' }).blur();
   await expect(types.getByRole('textbox', { name: 'Name of type Ideas' })).toBeVisible();
-  page.once('dialog', (d) => d.accept());
   await types.getByRole('listitem').filter({ has: page.getByRole('textbox', { name: 'Name of type Ideas' }) }).getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete type' }).click();
   await expect(types.getByRole('textbox', { name: 'Name of type Ideas' })).toHaveCount(0);
   await expect(types.getByRole('listitem').filter({ hasText: 'built in' })).toHaveCount(2);
 

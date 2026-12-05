@@ -6,6 +6,7 @@ Approved by the owner on 2026-12-05 from the mockups on the design canvas (https
 - Left sidebar (220–240 px): Sections (Documentation, Meetings, Manuals, Action items, Backlog, Sprints) in the owner's order (drag, or ⌥↑ ⌥↓), then "New section", Settings and Trash.
 - Back and Forward arrows at the left of the tab bar, as in Slack; they stay in the current tab.
 - Every choice opens a floating list under its control, never the browser's own menu: search at the top, options as coloured tags (a stable colour per option), a check on the chosen ones, arrows and Enter to pick, Escape or a click outside to close, and "Create …" where new options are allowed. View settings is one such panel, with tabs for Columns, Filter, Sort and Group; on/off settings are switches.
+- Anything that deletes asks first in a small centred dialog: an icon (bin for Trash, warning when it can't be undone), the question naming the item, one line on what happens, Cancel (focused) and the action in the urgent colour. Esc or a click outside cancels.
 - Typing shows an accent-coloured caret; the row being added to a table is tinted with an accent bar.
 - Tabs across the top for open Pages; ⌘O search button at the right of the tab bar.
 - Content column max 1000 px (860 px for an open Page), padding 40/48 px.

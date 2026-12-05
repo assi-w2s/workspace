@@ -57,8 +57,8 @@ test('Sections can be added from the sidebar and moved to Trash', async ({ page 
   await page.getByRole('textbox', { name: 'Section title' }).fill('Reading list');
   await page.getByRole('textbox', { name: 'Section title' }).press('Enter');
   await expect(nav(page, 'Reading list')).toBeVisible();
-  page.once('dialog', (d) => d.accept());
   await page.getByRole('button', { name: 'Move Section to Trash' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Move to Trash' }).click();
   await expect(nav(page, 'Reading list')).toHaveCount(0);
 });
 

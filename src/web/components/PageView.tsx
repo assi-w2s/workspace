@@ -6,6 +6,7 @@ import { visibleId } from '../../core/git.ts';
 import { api, type Backlink, type BranchLink } from '../api.ts';
 import { useWs } from '../state.tsx';
 import { formatDate, rememberTitle } from './Cell.tsx';
+import { confirm } from './Confirm.tsx';
 import { Editor } from './Editor.tsx';
 import { PropertyEditor, TagPicker } from './PropertyEditor.tsx';
 import { announceChange } from './ViewTable.tsx';
@@ -123,7 +124,11 @@ export function PageView({ id }: { id: string }) {
       )}
 
       <div className="row">
-        <button className="btn" onClick={async () => { await api.trash(page.id); announceChange(); close(page.id); }}>
+        <button className="btn" onClick={async () => {
+          const name = page.title || 'Untitled';
+          if (!(await confirm({ title: `Move “${name}” to Trash?`, body: 'You can restore it from Trash for 30 days. After that it is deleted for good.', action: 'Move to Trash' }))) return;
+          await api.trash(page.id); announceChange(); close(page.id);
+        }}>
           <Trash size={13} aria-hidden="true" /> Move to Trash
         </button>
       </div>
