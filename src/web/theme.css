@@ -23,7 +23,7 @@
 
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 'Plus Jakarta Sans', system-ui, sans-serif; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
 a { color: var(--link); } a:hover { color: var(--link-hover); }
 button, input, select, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
@@ -108,7 +108,7 @@ table.grid { border-collapse: collapse; width: 100%; }
 .error { color: var(--urgent); }
 
 /* BlockNote: sit on our ground and type */
-.bn-container { --bn-colors-editor-background: var(--bg) !important; --bn-colors-editor-text: var(--ink) !important; --bn-font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important; }
+.bn-container { --bn-colors-editor-background: var(--bg) !important; --bn-colors-editor-text: var(--ink) !important; --bn-font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif !important; }
 .bn-editor { padding-inline: 0 !important; font-size: 16px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 

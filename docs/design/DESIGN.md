@@ -10,7 +10,7 @@ Approved by the owner on 2026-12-05 from the mockups on the design canvas (https
 - Status as pills (12 px, radius 10 px). Eisenhower Views: headed by an uppercase 13 px label with a colour dot and a count.
 
 ## Type
-Plus Jakarta Sans (400/500/600/700), system-ui fallback. Page title 32 px / 700 / -0.02em; section heads 15 px / 700; body 14 px (tables), 16 px / 1.6 (page bodies).
+The Mac system font (San Francisco, via `-apple-system, system-ui`), weights 400/500/600/700. No bundled font: the owner chose it over adding a font package (2026-12-05). Page title 32 px / 700 / -0.02em; section heads 15 px / 700; body 14 px (tables), 16 px / 1.6 (page bodies).
 
 ## Colours (dark, default)
 | Token | Hex | Use |
