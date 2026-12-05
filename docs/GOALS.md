@@ -48,7 +48,7 @@ Each check below is something the user can try in the running app. A check count
 - [ ] Epics and Stories get visible ids WS-1, WS-2… from one shared counter.
 - [ ] A Story relates to at most one Epic. An Epic shows the sum of its Stories' points.
 - [ ] Dragging a Story above another changes its Rank, and the order holds.
-- [ ] Sprints are off until the user creates the first one; until then the Sprint column and the Sprints Section are hidden.
+- [ ] Sprints are off until the user creates the first one: the Sprints Section is always in the sidebar and shows "Create your first sprint"; the Sprint column appears once a Sprint exists.
 - [ ] A Sprint has a name and start and end dates, prefilled at 2 weeks. Sprints can't overlap. A Story's Sprint column shows current, past, future or Backlog.
 - [ ] When a Sprint that has ended still has unfinished Stories, the app offers to move them to the next Sprint, or to the Backlog if there is none. Nothing else happens automatically.
 
@@ -60,7 +60,7 @@ Each check below is something the user can try in the running app. A check count
 ### Moving around
 - [ ] Cmd+O finds any Page by Title or id.
 - [ ] Several Pages are open as tabs across the top, and you can switch between them.
-- [ ] A left sidebar shows the Sections. Light and dark themes follow macOS.
+- [ ] A left sidebar shows the Sections. The look follows `docs/design/DESIGN.md`: dark olive by default, a light theme in settings.
 
 ### Running and backup
 - [ ] The app starts at login as a background service and opens at a `localhost` address, also installable as a Chrome web app.
@@ -70,7 +70,7 @@ Each check below is something the user can try in the running app. A check count
 
 ## Before building the UI
 
-Make one round of mockups of three screens (the Action items Section, the Backlog, an open Story) using the installed UI skills. The user approves or redirects them before UI work starts.
+Done 2026-12-05: mockups approved; the look is in [`docs/design/DESIGN.md`](design/DESIGN.md), the screens in `docs/design/mockups/`. The Backlog also has a "New epic" button.
 
 ## Not in the MVP
 

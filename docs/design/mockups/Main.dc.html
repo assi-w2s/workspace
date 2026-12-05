@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Action items</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark}
+input{accent-color:#9DB462}
+body{margin:0;background:#161A14}
+a{color:#B5C77E}a:hover{color:#CFDD9E}
+table{border-collapse:collapse;width:100%}
+th{font-weight:500;font-size:13px;color:#A3A99A;text-align:left;padding:6px 10px;border-bottom:1px solid #2E3629}
+td{font-size:14px;padding:7px 10px;border-bottom:1px solid #252B21;vertical-align:middle}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#E6E8DF;display:flex;flex-wrap:wrap;min-height:1240px;background:#161A14">
+  <nav aria-label="Sections" style="flex:1 1 220px;max-width:240px;background:#1B2018;border-right:1px solid #2E3629;padding:16px 10px;box-sizing:border-box;display:flex;flex-direction:column;gap:2px">
+    <div style="display:flex;align-items:center;gap:8px;padding:6px 8px 14px;font-weight:700;font-size:15px"><span style="width:22px;height:22px;border-radius:6px;background:{{accent}};display:inline-block" aria-hidden="true"></span>Workspace</div>
+    <a href="#" style="display:flex;align-items:center;gap:10px;padding:8px;border-radius:6px;color:#C2C7B8;text-decoration:none;font-size:14px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"></path><path d="M14 3v5h5"></path></svg>Documentation</a>
+    <a href="#" style="display:flex;align-items:center;gap:10px;padding:8px;border-radius:6px;color:#C2C7B8;text-decoration:none;font-size:14px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg>Meetings</a>
+    <a href="#" style="display:flex;align-items:center;gap:10px;padding:8px;border-radius:6px;color:#C2C7B8;text-decoration:none;font-size:14px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4z"></path><path d="M5 16a4 4 0 0 1 4-4h10"></path></svg>Manuals</a>
+    <a href="Main.dc.html" aria-current="page" style="display:flex;align-items:center;gap:10px;padding:8px;border-radius:6px;background:#2A3225;color:#E6E8DF;font-weight:600;text-decoration:none;font-size:14px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"></rect><path d="m8.5 12 2.5 2.5 4.5-5"></path></svg>Action items</a>
+    <a href="Backlog.dc.html" style="display:flex;align-items:center;gap:10px;padding:8px;border-radius:6px;color:#C2C7B8;text-decoration:none;font-size:14px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"></path></svg>Backlog</a>
+    <a href="#" style="display:flex;align-items:center;gap:10px;padding:8px;border-radius:6px;color:#C2C7B8;text-decoration:none;font-size:14px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"></path></svg>Sprints</a>
+    <div style="height:1px;background:#2E3629;margin:12px 8px"></div>
+    <a href="#" style="display:flex;align-items:center;gap:10px;padding:8px;border-radius:6px;color:#A3A99A;text-decoration:none;font-size:14px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"></path></svg>Settings</a>
+    <a href="#" style="display:flex;align-items:center;gap:10px;padding:8px;border-radius:6px;color:#A3A99A;text-decoration:none;font-size:14px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></svg>Trash</a>
+  </nav>
+  <div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column">
+    <div style="display:flex;flex-wrap:wrap;align-items:stretch;border-bottom:1px solid #2E3629;background:#1B2018;font-size:13px">
+      <a href="Main.dc.html" style="padding:10px 16px;background:#161A14;color:#E6E8DF;text-decoration:none;border-right:1px solid #2E3629;border-top:2px solid {{accent}};font-weight:600">Action items</a>
+      <a href="Backlog.dc.html" style="padding:10px 16px;color:#A3A99A;text-decoration:none;border-right:1px solid #2E3629">Backlog</a>
+      <a href="Story.dc.html" style="padding:10px 16px;color:#A3A99A;text-decoration:none;border-right:1px solid #2E3629">WS-12 Picture reuse across recipes</a>
+      <span style="flex:1"></span>
+      <button type="button" style="margin:4px 8px;padding:4px 10px;border:1px solid #2E3629;border-radius:6px;background:#161A14;color:#A3A99A;font-size:13px">Search <kbd style="font-family:inherit;color:#8C9283">⌘O</kbd></button>
+    </div>
+    <main style="max-width:1000px;width:100%;box-sizing:border-box;padding:40px 48px 64px;display:flex;flex-direction:column;gap:28px">
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <h1 style="margin:0;font-size:32px;line-height:1.15;font-weight:700;letter-spacing:-0.02em">Action items</h1>
+        <p style="margin:0;color:#A3A99A;font-size:15px">Everything with Type Action item, sorted by Eisenhower priority. Done items are hidden.</p>
+        <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap">
+          <button type="button" style="padding:6px 12px;border-radius:6px;border:0;background:{{accent}};color:#10140C;font-size:13px;font-weight:600">New action item</button>
+          <button type="button" aria-pressed="false" style="padding:6px 12px;border-radius:6px;border:1px solid #2E3629;background:#161A14;color:#C2C7B8;font-size:13px">Show done</button>
+        </div>
+      </div>
+
+      <sc-for list="{{views}}" as="v" hint-placeholder-count="5">
+        <section style="display:flex;flex-direction:column;gap:8px">
+          <h2 style="margin:0;font-size:13px;font-weight:700;letter-spacing:0.04em;display:flex;align-items:center;gap:8px;color:{{v.color}}"><span style="width:8px;height:8px;border-radius:50%;background:{{v.color}}" aria-hidden="true"></span>{{v.name}} <span style="color:#8C9283;font-weight:500;letter-spacing:0">{{v.count}}</span></h2>
+          <div style="overflow-x:auto;border:1px solid #2E3629;border-radius:8px">
+            <table>
+              <thead><tr><th style="width:46%">Title</th><th>Status</th><th>Due</th><th>From</th><th style="width:32px"><span style="color:#8C9283" aria-label="Add column">+</span></th></tr></thead>
+              <tbody>
+                <sc-for list="{{v.rows}}" as="r" hint-placeholder-count="2">
+                  <tr>
+                    <td><a href="#" style="color:#E6E8DF;text-decoration:none;font-weight:500">{{r.title}}</a></td>
+                    <td><span style="display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:500;background:{{r.sbg}};color:{{r.sfg}}">{{r.status}}</span></td>
+                    <td style="color:{{r.dueColor}};white-space:nowrap">{{r.due}}</td>
+                    <td><a href="#" style="font-size:13px">{{r.from}}</a></td>
+                    <td></td>
+                  </tr>
+                </sc-for>
+                <tr><td colspan="5" style="color:#8C9283;font-size:13px;border-bottom:0">+ New</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </sc-for>
+      <p style="margin:0;font-size:12px;color:#8C9283">Sample content.</p>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#9DB462","options":["#9DB462","#7FA07A","#C9A85C","#E6E8DF"]},"$preview":{"width":1280,"height":1240}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const S = {
+      ns: { status: 'Not started', sbg: '#2A3026', sfg: '#C2C7B8' },
+      ip: { status: 'In progress', sbg: '#2F3B22', sfg: '#C5D98C' }
+    };
+    const row = (title, s, due, from, late) => ({ title, ...S[s], due, from, dueColor: late ? '#F08A4B' : '#C2C7B8' });
+    return {
+      accent: this.props.accent ?? '#9DB462',
+      views: [
+        { name: 'IMPORTANT & URGENT', color: '#F08A4B', count: '2', rows: [
+          row('Send the R2 keys to the backup settings', 'ip', 'Today', 'Kickoff, Dec 5', true),
+          row('Decide the card shape: 3:4 or 9:16', 'ns', 'Dec 6', 'Dinner Table review', false) ] },
+        { name: 'IMPORTANT & NOT URGENT', color: '#9DB462', count: '3', rows: [
+          row('Approve the three mockups', 'ip', 'Dec 8', 'Kickoff, Dec 5', false),
+          row('Review the open drafts and new looks', 'ns', 'Dec 12', 'Dinner Table review', false),
+          row('Count how often gap pictures are reused', 'ns', '', 'Picture library notes', false) ] },
+        { name: 'URGENT & NOT IMPORTANT', color: '#D9B44A', count: '1', rows: [
+          row('Fix the iPhone Shortcut', 'ns', 'Dec 7', 'Dinner Table review', false) ] },
+        { name: 'NOT IMPORTANT & NOT URGENT', color: '#A3A99A', count: '1', rows: [
+          row('Try /code-review on the next big change', 'ns', '', 'Tooling ideas', false) ] },
+        { name: 'NO PRIORITY', color: '#8C9283', count: '1', rows: [
+          row('Look at time and heat as small chips', 'ns', '', 'Card polish notes', false) ] }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

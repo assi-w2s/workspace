@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Story WS-12</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark}
+input{accent-color:#9DB462}
+body{margin:0;background:#161A14}
+a{color:#B5C77E}a:hover{color:#CFDD9E}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#E6E8DF;display:flex;flex-wrap:wrap;min-height:1260px;background:#161A14">
+  <nav aria-label="Sections" style="flex:1 1 220px;max-width:240px;background:#1B2018;border-right:1px solid #2E3629;padding:16px 10px;box-sizing:border-box;display:flex;flex-direction:column;gap:2px">
+    <div style="display:flex;align-items:center;gap:8px;padding:6px 8px 14px;font-weight:700;font-size:15px"><span style="width:22px;height:22px;border-radius:6px;background:{{accent}};display:inline-block" aria-hidden="true"></span>Workspace</div>
+    <a href="#" style="display:flex;align-items:center;gap:10px;padding:8px;border-radius:6px;color:#C2C7B8;text-decoration:none;font-size:14px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/></svg>Documentation</a>
+    <a href="#" style="display:flex;align-items:center;gap:10px;padding:8px;border-radius:6px;color:#C2C7B8;text-decoration:none;font-size:14px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Meetings</a>
+    <a href="#" style="display:flex;align-items:center;gap:10px;padding:8px;border-radius:6px;color:#C2C7B8;text-decoration:none;font-size:14px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4z"/><path d="M5 16a4 4 0 0 1 4-4h10"/></svg>Manuals</a>
+    <a href="Main.dc.html" style="display:flex;align-items:center;gap:10px;padding:8px;border-radius:6px;color:#C2C7B8;text-decoration:none;font-size:14px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>Action items</a>
+    <a href="Backlog.dc.html" style="display:flex;align-items:center;gap:10px;padding:8px;border-radius:6px;color:#C2C7B8;text-decoration:none;font-size:14px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Backlog</a>
+    <a href="#" style="display:flex;align-items:center;gap:10px;padding:8px;border-radius:6px;color:#C2C7B8;text-decoration:none;font-size:14px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"></path></svg>Sprints</a>
+    <div style="height:1px;background:#2E3629;margin:12px 8px"></div>
+    <a href="#" style="display:flex;align-items:center;gap:10px;padding:8px;border-radius:6px;color:#A3A99A;text-decoration:none;font-size:14px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Settings</a>
+    <a href="#" style="display:flex;align-items:center;gap:10px;padding:8px;border-radius:6px;color:#A3A99A;text-decoration:none;font-size:14px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Trash</a>
+  </nav>
+  <div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column">
+    <div style="display:flex;flex-wrap:wrap;align-items:stretch;border-bottom:1px solid #2E3629;background:#1B2018;font-size:13px">
+      <a href="Main.dc.html" style="padding:10px 16px;color:#A3A99A;text-decoration:none;border-right:1px solid #2E3629">Action items</a>
+      <a href="Backlog.dc.html" style="padding:10px 16px;color:#A3A99A;text-decoration:none;border-right:1px solid #2E3629">Backlog</a>
+      <a href="Story.dc.html" style="padding:10px 16px;background:#161A14;color:#E6E8DF;text-decoration:none;border-right:1px solid #2E3629;border-top:2px solid {{accent}};font-weight:600">WS-12 Picture reuse across recipes</a>
+      <span style="flex:1"></span>
+      <button type="button" style="margin:4px 8px;padding:4px 10px;border:1px solid #2E3629;border-radius:6px;background:#161A14;color:#A3A99A;font-size:13px">Search <kbd style="font-family:inherit;color:#8C9283">⌘O</kbd></button>
+    </div>
+    <main style="max-width:860px;width:100%;box-sizing:border-box;padding:36px 48px 64px;display:flex;flex-direction:column;gap:24px">
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div style="font-size:13px;color:#A3A99A"><a href="Backlog.dc.html" style="color:#A3A99A">Backlog</a> / <a href="#" style="color:#A3A99A">WS-3 Pictures other recipes can reuse</a></div>
+        <h1 style="margin:0;font-size:32px;line-height:1.15;font-weight:700;letter-spacing:-0.02em">Picture reuse across recipes</h1>
+      </div>
+
+      <dl style="margin:0;display:grid;grid-template-columns:150px minmax(0,1fr);row-gap:4px;column-gap:12px;font-size:14px;align-items:center">
+        <dt style="color:#A3A99A">Id</dt><dd style="margin:0;padding:4px 0">WS-12</dd>
+        <dt style="color:#A3A99A">Type</dt><dd style="margin:0;padding:4px 0"><span style="padding:2px 8px;border-radius:10px;font-size:12px;background:#2B2F45;color:#C3C8F0;font-weight:500">Story</span></dd>
+        <dt style="color:#A3A99A">Status</dt><dd style="margin:0;padding:4px 0"><span style="padding:2px 8px;border-radius:10px;font-size:12px;background:#2F3B22;color:#C5D98C;font-weight:500">In progress</span></dd>
+        <dt style="color:#A3A99A">Epic</dt><dd style="margin:0;padding:4px 0"><a href="#">WS-3 Pictures other recipes can reuse</a></dd>
+        <dt style="color:#A3A99A">Points</dt><dd style="margin:0;padding:4px 0">3</dd>
+        <dt style="color:#A3A99A">Assigned to</dt><dd style="margin:0;padding:4px 0">me</dd>
+        <dt style="color:#A3A99A">Created</dt><dd style="margin:0;padding:4px 0">Dec 4, 2026</dd>
+        <dt style="color:#A3A99A">Branches</dt>
+        <dd style="margin:0;padding:4px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+          <a href="#" style="display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border:1px solid #2E3629;border-radius:6px;font-size:13px;text-decoration:none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 7v10M18 10c0 4-6 3-12 7"/></svg>ws-12-picture-reuse <span style="color:#A3A99A">dinner-table</span></a>
+          <button type="button" style="padding:3px 8px;border:1px solid #2E3629;border-radius:6px;background:#161A14;color:#C2C7B8;font-size:13px">Copy branch name</button>
+        </dd>
+      </dl>
+      <button type="button" aria-expanded="false" style="align-self:flex-start;border:0;background:none;padding:0;color:#8C9283;font-size:13px">+ 5 empty properties</button>
+
+      <div style="height:1px;background:#2E3629"></div>
+
+      <article style="display:flex;flex-direction:column;gap:14px;font-size:16px;line-height:1.6;max-width:68ch">
+        <p style="margin:0">The gap job draws exactly what one card asked for, so a later "pot of yellow liquid" never finds the lemon syrup picture. Decided in <a href="#" style="background:#263020;padding:1px 6px;border-radius:4px;text-decoration:none">@ Dinner Table review, Dec 4</a>.</p>
+        <h2 style="margin:6px 0 0;font-size:20px;font-weight:700">Plan</h2>
+        <ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px">
+          <li style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" checked aria-label="Done" style="margin-top:6px"><span style="color:#A3A99A;text-decoration:line-through">Count how often a gap picture is reused (WS-10)</span></li>
+          <li style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" aria-label="Done" style="margin-top:6px"><span>Description says what's visible, the specific intent included</span></li>
+          <li style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" aria-label="Done" style="margin-top:6px"><span>Keywords add generic wordings and synonyms, one Haiku pass</span></li>
+        </ul>
+        <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #2E3629;border-radius:8px;font-size:15px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A3A99A" stroke-width="1.8" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/></svg><a href="#" style="color:#E6E8DF;text-decoration:none;font-weight:500">Keyword pass: notes</a><span style="color:#8C9283;font-size:13px">Sub-page</span></div>
+      </article>
+
+      <section style="display:flex;flex-direction:column;gap:8px;margin-top:12px;padding-top:16px;border-top:1px solid #2E3629">
+        <h2 style="margin:0;font-size:13px;font-weight:700;color:#A3A99A">Linked from · 3</h2>
+        <sc-for list="{{links}}" as="l" hint-placeholder-count="3">
+          <a href="#" style="display:flex;gap:10px;align-items:baseline;padding:8px 10px;border-radius:6px;background:#1B2018;text-decoration:none;color:#E6E8DF;flex-wrap:wrap">
+            <span style="font-weight:600;font-size:14px">{{l.title}}</span>
+            <span style="font-size:12px;color:#A3A99A">{{l.type}}</span>
+            <span style="font-size:13px;color:#C2C7B8;flex-basis:100%">{{l.snippet}}</span>
+          </a>
+        </sc-for>
+      </section>
+      <p style="margin:0;font-size:12px;color:#8C9283">Sample content.</p>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#9DB462","options":["#9DB462","#7FA07A","#C9A85C","#E6E8DF"]},"$preview":{"width":1280,"height":1260}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      accent: this.props.accent ?? '#9DB462',
+      links: [
+        { title: 'Dinner Table review, Dec 4', type: 'Meeting', snippet: '…agreed to start with WS-12 before the measuring run…' },
+        { title: 'Count how often gap pictures are reused', type: 'Action item', snippet: '…numbers feed WS-12…' },
+        { title: 'Picture library curation', type: 'Document', snippet: '…the reuse rule lives in WS-12…' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
