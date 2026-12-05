@@ -15,6 +15,10 @@ A personal, local web app that combines Notion-like docs with Jira-like tasks, b
 - Test first where behaviour is logic (ranks, sprint status, point sums, branch matching, filters). Playwright covers the checks in GOALS.
 - Licences: MIT, Apache-2.0, BSD, MPL-2.0 or public domain. Ask before adding anything else, and never add a service that sends the owner's content to a third party.
 
+## Git
+- Work on a branch per piece of work and commit freely, with clear messages.
+- **Never push.** The owner always pushes to the remote. When work is ready, say which branch to push.
+
 ## Stack (ADR 0001, 0002)
 React + Vite + TypeScript (pnpm) · Hono server on localhost · SQLite (better-sqlite3) + Drizzle · BlockNote core editor · TanStack Table · dnd-kit + fractional indexing · Litestream → Cloudflare R2 · Vitest + Playwright.
 

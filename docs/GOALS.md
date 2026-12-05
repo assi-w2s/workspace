@@ -15,6 +15,7 @@ Each check below is something the user can try in the running app. A check count
 - [ ] Opening a Page shows all Database properties at its top; empty ones fold under "+ N empty properties".
 - [ ] The body edits like Notion, with Markdown shortcuts (`#`, `-`, `[]`, `>`, ```` ``` ````): headings, lists, toggles, checklists, quotes, code, tables, and pasted images.
 - [ ] Typing `@` links to any Page by Title or id; the link opens it.
+- [ ] Each Page lists, at its bottom, the Pages whose bodies link to it ("Linked from").
 - [ ] A Sub-page inserted in a body shows as a clickable link. It is a Page in the Database with no Type until given one.
 - [ ] Deleting a Page moves it to Trash; it can be restored, and Trash empties after 30 days.
 
@@ -73,8 +74,8 @@ Make one round of mockups of three screens (the Action items Section, the Backlo
 
 ## Not in the MVP
 
-Board, calendar and other layouts · a second Database · backlinks (first after the MVP) · full-text search in bodies · multi-select as its own kind (Select covers it) · file attachments and embeds · multi-column layouts · import from Markdown or Obsidian · a Daily Type · GitHub API, pull requests, remote branches · iPhone · other users or logins · a "created by" property · a required-property flag.
+Board, calendar and other layouts · a second Database · full-text search in bodies · multi-select as its own kind (Select covers it) · file attachments and embeds · multi-column layouts · import from Markdown or Obsidian · a Daily Type · GitHub API, pull requests, remote branches · iPhone · other users or logins · a "created by" property · a required-property flag.
 
 ## First full version (after the MVP)
 
-Backlinks; board layout (Status columns, for a sprint board); calendar layout; full-text search; GitHub pull requests and remote branches with a token; an iPhone quick-add; templates; AI drafts of documents.
+Board layout (Status columns, for a sprint board); calendar layout; full-text search; GitHub pull requests and remote branches with a token; an iPhone quick-add; templates; AI drafts of documents.
