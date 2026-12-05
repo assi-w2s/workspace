@@ -63,3 +63,11 @@ export function endedWithUnfinished(
 ): Sprint[] {
   return sprints.filter((s) => phase(s, today) === 'past' && unfinishedCount(s.id) > 0);
 }
+
+/** What "New sprint" prefills: the next number, starting the day after the last Sprint ends (or today), two weeks long. */
+export function suggestSprint(sprints: Sprint[], today: string): { name: string; startsOn: string; endsOn: string } {
+  const last = [...sprints].sort((a, b) => a.endsOn.localeCompare(b.endsOn)).at(-1);
+  const startsOn = last && last.endsOn >= today ? addDays(last.endsOn, 1) : today;
+  const nums = sprints.map((s) => Number(s.name.match(/^S(\d+)$/i)?.[1] ?? 0));
+  return { name: `S${Math.max(0, ...nums) + 1}`, startsOn, endsOn: defaultEnd(startsOn) };
+}

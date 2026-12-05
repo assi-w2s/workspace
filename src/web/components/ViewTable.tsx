@@ -15,11 +15,11 @@ import { formatDate, rememberTitle, Value } from './Cell.tsx';
 import { PropertyEditor } from './PropertyEditor.tsx';
 import { AUTO_LABEL, ViewSettings } from './ViewSettings.tsx';
 
-export function useRows(viewId: string, showDone: boolean, version = '') {
+export function useRows(viewId: string, showDone: boolean, version = '', adhoc?: View) {
   const [rows, setRows] = useState<Page[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const refresh = useCallback(() => {
-    api.rows(viewId, showDone).then((r) => { r.forEach(rememberTitle); setRows(r); setError(null); }).catch((e: Error) => setError(e.message));
+    (adhoc ? api.adhocRows(adhoc, showDone) : api.rows(viewId, showDone)).then((r) => { r.forEach(rememberTitle); setRows(r); setError(null); }).catch((e: Error) => setError(e.message));
   }, [viewId, showDone, version]);
   useEffect(refresh, [refresh]);
   useEffect(() => {
@@ -36,14 +36,16 @@ export function useRowCount(viewId: string, showDone: boolean, version = ''): nu
   return useRows(viewId, showDone, version).rows?.length ?? null;
 }
 
-export function ViewTable({ view: saved, heading, showDone = false }: { view: View; heading?: ReactNode; showDone?: boolean }) {
-  const { props, reload } = useWs();
-  const { rows, setRows, error } = useRows(saved.id, showDone, JSON.stringify([saved.filter, saved.sort, saved.hideDone]));
+/** `adhoc`: a View built on the fly (a Sprint's Stories); it isn't stored, so it has no settings. */
+export function ViewTable({ view: saved, heading, showDone = false, adhoc = false }: { view: View; heading?: ReactNode; showDone?: boolean; adhoc?: boolean }) {
+  const { boot, props, reload } = useWs();
+  const { rows, setRows, error } = useRows(saved.id, showDone, JSON.stringify([saved.filter, saved.sort, saved.hideDone]), adhoc ? saved : undefined);
   const [settings, setSettings] = useState(false);
   const [widths, setWidths] = useState<Record<string, number>>({});
   const [failed, setFailed] = useState<string | null>(null);
   const view = saved;
-  const cols = view.columns.filter((c) => !c.hidden);
+  // The Sprint column appears once a Sprint exists.
+  const cols = view.columns.filter((c) => !c.hidden && !(props.get(c.field)?.kind === 'sprint' && !boot.sprints.length));
   const group = view.groupBy ? props.get(view.groupBy) : undefined;
   const rankOrdered = view.sort[0]?.field === 'rank' && !group;
 
@@ -67,6 +69,7 @@ export function ViewTable({ view: saved, heading, showDone = false }: { view: Vi
   };
 
   const saveWidth = async (field: string, width: number) => {
+    if (adhoc) return;
     const columns: ViewColumn[] = view.columns.map((c) => (c.field === field ? { ...c, width } : c));
     await api.saveView({ ...view, columns });
     await reload();
@@ -79,7 +82,7 @@ export function ViewTable({ view: saved, heading, showDone = false }: { view: Vi
   const body = (list: Page[], groupValue?: string | null) => (
     <>
       {list.map((p) => <Row key={p.id} page={p} cols={cols} draggable={rankOrdered} onError={setFailed} />)}
-      <NewRow view={view} span={cols.length + (rankOrdered ? 1 : 0)} extra={group && groupValue ? { [group.id]: group.multiple ? [groupValue] : groupValue } : undefined} />
+      <NewRow view={view} adhoc={adhoc} span={cols.length + (rankOrdered ? 1 : 0)} extra={group && groupValue ? { [group.id]: group.multiple ? [groupValue] : groupValue } : undefined} />
     </>
   );
 
@@ -121,9 +124,9 @@ export function ViewTable({ view: saved, heading, showDone = false }: { view: Vi
     <section className="view" aria-label={view.name}>
       <div className="viewhead">
         {heading ?? <h2>{view.name}</h2>}
-        <button className="icon quiet" aria-label={`View settings for ${view.name}`} aria-expanded={settings} onClick={() => setSettings((s) => !s)}>
+        {!adhoc && <button className="icon quiet" aria-label={`View settings for ${view.name}`} aria-expanded={settings} onClick={() => setSettings((s) => !s)}>
           <SlidersHorizontal size={14} />
-        </button>
+        </button>}
       </div>
       {settings && <ViewSettings view={view} onClose={() => setSettings(false)} />}
       {error && <p className="error">Couldn't load this view: {error}</p>}
@@ -241,13 +244,13 @@ function EditableCell({ page: fromServer, propId, onError }: { page: Page; propI
   );
 }
 
-function NewRow({ view, span, extra }: { view: View; span: number; extra?: Record<string, PropertyValue> }) {
+function NewRow({ view, adhoc, span, extra }: { view: View; adhoc: boolean; span: number; extra?: Record<string, PropertyValue> }) {
   const [draft, setDraft] = useState<string | null>(null);
   const add = async () => {
     const title = (draft ?? '').trim();
     setDraft(null);
     if (!title) return;
-    await api.create({ title, viewId: view.id, props: extra });
+    await api.create(adhoc ? { title, view, props: extra } : { title, viewId: view.id, props: extra });
     announceChange();
   };
   return (

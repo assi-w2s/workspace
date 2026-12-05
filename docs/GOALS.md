@@ -48,9 +48,9 @@ Each check below is something the user can try in the running app. A check count
 - [x] Epics and Stories get visible ids WS-1, WS-2… from one shared counter.
 - [x] A Story relates to at most one Epic. An Epic shows the sum of its Stories' points.
 - [x] Dragging a Story above another changes its Rank, and the order holds.
-- [ ] Sprints are off until the user creates the first one: the Sprints Section is always in the sidebar and shows "Create your first sprint"; the Sprint column appears once a Sprint exists.
-- [ ] A Sprint has a name and start and end dates, prefilled at 2 weeks. Sprints can't overlap. A Story's Sprint column shows current, past, future or Backlog.
-- [ ] When a Sprint that has ended still has unfinished Stories, the app offers to move them to the next Sprint, or to the Backlog if there is none. Nothing else happens automatically.
+- [x] Sprints are off until the user creates the first one: the Sprints Section is always in the sidebar and shows "Create your first sprint"; the Sprint column appears once a Sprint exists.
+- [x] A Sprint has a name and start and end dates, prefilled at 2 weeks. Sprints can't overlap. A Story's Sprint column shows current, past, future or Backlog.
+- [x] When a Sprint that has ended still has unfinished Stories, the app offers to move them to the next Sprint, or to the Backlog if there is none. Nothing else happens automatically.
 
 ### Git
 - [x] Settings list local repos, starting with dinner-table and workspace.

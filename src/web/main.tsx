@@ -8,13 +8,21 @@ import { SearchDialog } from './components/Search.tsx';
 import { SectionPage } from './components/SectionPage.tsx';
 import { PageView } from './components/PageView.tsx';
 import { SettingsPage, TrashPage } from './components/Admin.tsx';
+import { EndedSprintOffer, SprintsPage } from './components/Sprints.tsx';
 
 function Screen() {
   const { boot, current } = useWs();
   if (current === 'settings') return <SettingsPage />;
   if (current === 'trash') return <TrashPage />;
   const section = boot.sections.find((s) => s.id === current);
+  if (section?.id === 'sec-sprints') return <SprintsPage section={section} />;
   return section ? <SectionPage key={section.id} section={section} /> : <PageView key={current} id={current} />;
+}
+
+function OfferBar() {
+  const { current } = useWs();
+  if (current === 'sec-sprints') return null;
+  return <div className="offerbar"><EndedSprintOffer /></div>;
 }
 
 function App() {
@@ -29,7 +37,10 @@ function App() {
         <Sidebar />
         <main className="main">
           <Tabs />
-          <div className="scroll"><Screen /></div>
+          <div className="scroll">
+            <OfferBar />
+            <Screen />
+          </div>
         </main>
       </div>
       <SearchDialog />

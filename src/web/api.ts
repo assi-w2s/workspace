@@ -28,9 +28,11 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
 
 export const api = {
   bootstrap: () => call<Bootstrap>('GET', '/api/bootstrap'),
+  adhocRows: (view: View, done = false) => call<Page[]>('POST', '/api/rows', { view, done }),
+  endedSprints: (today: string) => call<{ sprint: Sprint; unfinished: number; next: Sprint | null }[]>('GET', `/api/sprints/ended?today=${today}`),
   rows: (viewId: string, done = false) => call<Page[]>('GET', `/api/views/${viewId}/rows${done ? '?done=1' : ''}`),
   page: (id: string) => call<{ page: Page; backlinks: Backlink[] }>('GET', `/api/pages/${id}`),
-  create: (input: { title?: string; types?: string[]; props?: Record<string, PropertyValue>; viewId?: string; parentId?: string }) => call<Page>('POST', '/api/pages', input),
+  create: (input: { title?: string; types?: string[]; props?: Record<string, PropertyValue>; viewId?: string; view?: View; parentId?: string }) => call<Page>('POST', '/api/pages', input),
   update: (id: string, patch: { title?: string; types?: string[]; props?: Record<string, PropertyValue>; body?: unknown }) => call<Page>('PATCH', `/api/pages/${id}`, patch),
   move: (id: string, before: string | null, after: string | null) => call<Page>('POST', `/api/pages/${id}/move`, { before, after }),
   trash: (id: string) => call<void>('DELETE', `/api/pages/${id}`),
@@ -47,6 +49,7 @@ export const api = {
   addPerson: (name: string) => call<Person>('POST', '/api/people', { name }),
   newSprint: (s: { name: string; startsOn: string; endsOn?: string }) => call<Sprint>('POST', '/api/sprints', s),
   saveSprint: (s: Sprint) => call<Sprint>('PUT', `/api/sprints/${s.id}`, s),
+  deleteSprint: (id: string) => call<void>('DELETE', `/api/sprints/${id}`),
   moveUnfinished: (id: string, to: string | null) => call<{ moved: number }>('POST', `/api/sprints/${id}/move-unfinished`, { to }),
   uploadImage: async (file: File): Promise<string> => {
     const res = await fetch('/api/images', { method: 'POST', headers: { 'content-type': file.type }, body: file });

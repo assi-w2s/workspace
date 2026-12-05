@@ -6,7 +6,7 @@ import { rankAfterLast, rankBetween } from '../core/rank.ts';
 import { linkedPageIds, plainText } from '../core/links.ts';
 import { epicPoints, needsNumber, typesProblem } from '../core/points.ts';
 import { defaultsFromFilter, indexProperties, runView, statusGroupOf } from '../core/views.ts';
-import { validateSprint } from '../core/sprints.ts';
+import { endedWithUnfinished, nextSprint, validateSprint } from '../core/sprints.ts';
 import { DEFAULT_SETTINGS, PROPERTIES, SECTIONS, TYPES } from './seed.ts';
 
 const SCHEMA = `
@@ -221,6 +221,21 @@ export class Store {
     return stories.length;
   }
 
+  /** Ended Sprints that still hold unfinished Stories, with where they would move. */
+  endedSprints(today: string): { sprint: Sprint; unfinished: number; next: Sprint | null }[] {
+    const status = indexProperties(this.properties()).get('status');
+    const pages = this.allPages();
+    const count = (id: string) => pages.filter((p) => p.props.sprint === id && statusGroupOf(status, p.props.status ?? null) !== 'done').length;
+    const sprints = this.sprints();
+    return endedWithUnfinished(sprints, today, count).map((sprint) => ({ sprint, unfinished: count(sprint.id), next: nextSprint(sprint, sprints) }));
+  }
+
+  /** Rows for a View that isn't stored (a Sprint's Stories). */
+  runAdhoc(view: View, showDone = false): Page[] {
+    const all = this.allPages();
+    return runView(view, all, indexProperties(this.properties()), showDone).map((p) => this.withComputed(p, all));
+  }
+
   // ---- pages ----
   allPages(includeTrash = false): Page[] {
     const rows = this.db.prepare(`SELECT * FROM pages ${includeTrash ? '' : 'WHERE deleted_at IS NULL'}`).all() as unknown as PageRow[];
@@ -262,12 +277,13 @@ export class Store {
     return n;
   }
 
-  createPage(input: { title?: string; types?: string[]; props?: Record<string, PropertyValue>; parentId?: string | null; body?: unknown; viewId?: string }): Page {
+  createPage(input: { title?: string; types?: string[]; props?: Record<string, PropertyValue>; parentId?: string | null; body?: unknown; viewId?: string; view?: View }): Page {
     return this.tx(() => {
       let types = input.types ?? [];
       let props: Record<string, PropertyValue> = {};
-      if (input.viewId) {
-        const d = defaultsFromFilter(this.view(input.viewId), indexProperties(this.properties()));
+      const view = input.view ?? (input.viewId ? this.view(input.viewId) : null);
+      if (view) {
+        const d = defaultsFromFilter(view, indexProperties(this.properties()));
         types = [...new Set([...d.types, ...types])];
         props = { ...d.props };
       }

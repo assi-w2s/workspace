@@ -141,3 +141,7 @@ table.grid { border-collapse: collapse; width: 100%; }
 .grid td .cell-edit { display: block; }
 .grid th { overflow: hidden; text-overflow: ellipsis; }
 .grid td { overflow: hidden; }
+.offer { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border: 1px solid var(--amber); border-radius: 8px; background: color-mix(in srgb, var(--amber) 10%, var(--bg)); }
+.offerbar:empty { display: none; }
+.offerbar { padding: 16px 48px 0; max-width: 1040px; display: flex; flex-direction: column; gap: 8px; }
+.view h2 .pill { font-weight: 500; letter-spacing: 0; text-transform: none; }

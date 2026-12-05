@@ -40,3 +40,11 @@ test('unfinished stories move to the next sprint', () => {
   const ended = endedWithUnfinished([s1, s2], '2026-12-16', (id) => (id === 's1' ? 2 : 0));
   assert.deepEqual(ended.map((s) => s.id), ['s1']);
 });
+
+test('a new sprint is suggested after the last one, or from today', async () => {
+  const { suggestSprint } = await import('./sprints.ts');
+  assert.deepEqual(suggestSprint([], '2026-12-05'), { name: 'S1', startsOn: '2026-12-05', endsOn: '2026-12-18' });
+  const s1 = { id: 'a', name: 'S1', startsOn: '2026-12-01', endsOn: '2026-12-14' };
+  assert.deepEqual(suggestSprint([s1], '2026-12-05'), { name: 'S2', startsOn: '2026-12-15', endsOn: '2026-12-28' });
+  assert.deepEqual(suggestSprint([s1], '2027-01-10'), { name: 'S2', startsOn: '2027-01-10', endsOn: '2027-01-23' }, 'a gap after an old sprint starts today');
+});

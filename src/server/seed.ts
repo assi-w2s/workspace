@@ -90,7 +90,7 @@ export const SECTIONS: SeedSection[] = [
       { id: 'v-epics', name: 'Epics', filter: [ofType('epic')], sort: [{ field: 'rank', dir: 'asc' }], columns: cols('id', 'title', 'status', 'points') },
       {
         id: 'v-stories', name: 'Stories', filter: [ofType('story'), { field: 'sprint', op: 'is_empty' }], sort: [{ field: 'rank', dir: 'asc' }],
-        columns: cols('id', 'title', 'epic', 'status', 'points', 'assigned', 'created', 'branches'),
+        columns: cols('id', 'title', 'epic', 'status', 'points', 'assigned', 'sprint', 'created', 'branches'),
       },
     ],
   },

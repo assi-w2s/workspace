@@ -140,3 +140,17 @@ test('data survives closing and reopening the file', () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('ended sprints with unfinished stories are listed with the next sprint; ad-hoc views run', () => {
+  const s = fresh();
+  s.saveSprint({ id: 's1', name: 'S1', startsOn: '2026-11-01', endsOn: '2026-11-14' });
+  s.saveSprint({ id: 's2', name: 'S2', startsOn: '2026-11-15', endsOn: '2026-11-28' });
+  s.createPage({ title: 'open', types: ['story'], props: { sprint: 's1' } });
+  s.createPage({ title: 'shipped', types: ['story'], props: { sprint: 's2', status: 'done' } });
+  const ended = s.endedSprints('2026-12-05');
+  assert.deepEqual(ended.map((e) => [e.sprint.name, e.unfinished, e.next?.name ?? null]), [['S1', 1, 'S2']]);
+  const view = { id: 'x', sectionId: 'sec-sprints', name: 'S1', filter: [{ field: 'type', op: 'contains' as const, value: 'story' }, { field: 'sprint', op: 'is' as const, value: 's1' }], sort: [], columns: [] };
+  assert.deepEqual(s.runAdhoc(view).map((p) => p.title), ['open']);
+  const added = s.createPage({ title: 'new', view });
+  assert.deepEqual([added.types, added.props.sprint], [['story'], 's1'], 'added in a Sprint, it lands in that Sprint');
+});

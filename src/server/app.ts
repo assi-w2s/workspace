@@ -33,6 +33,11 @@ export function createApp(store: Store, opts: { branches?: BranchReader } = {}):
 
   // ---- pages ----
   app.get('/api/views/:id/rows', (c) => c.json(store.runView(c.req.param('id'), c.req.query('done') === '1')));
+  app.post('/api/rows', async (c) => {
+    const { view, done = false } = await c.req.json<{ view: View; done?: boolean }>();
+    return c.json(store.runAdhoc(view, done));
+  });
+  app.get('/api/sprints/ended', (c) => c.json(store.endedSprints(c.req.query('today') ?? new Date().toISOString().slice(0, 10))));
   app.get('/api/search', (c) => c.json(store.search(c.req.query('q') ?? '')));
   app.get('/api/trash', (c) => c.json(store.trash()));
 

@@ -4,9 +4,10 @@ import type { Page, Property, PropertyValue } from '../../core/model.ts';
 import { api } from '../api.ts';
 import { visibleId } from '../../core/git.ts';
 import { statusGroupOf } from '../../core/views.ts';
+import { sprintLabel } from '../../core/sprints.ts';
 import { useWs } from '../state.tsx';
 
-const today = () => {
+export const today = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
@@ -21,7 +22,9 @@ const list = (v: PropertyValue): string[] => (v === null || v === undefined ? []
 
 export function Value({ prop, value, page }: { prop: Property; value: PropertyValue; page?: Page }) {
   const { boot } = useWs();
-  if (value === null || value === undefined || value === '' || (Array.isArray(value) && !value.length)) return null;
+  const empty = value === null || value === undefined || value === '' || (Array.isArray(value) && !value.length);
+  if (empty && prop.kind === 'sprint' && boot.sprints.length) return <span className="faint">Backlog</span>;
+  if (empty) return null;
   switch (prop.kind) {
     case 'status': {
       const opt = prop.options?.find((o) => o.id === value);
@@ -44,7 +47,7 @@ export function Value({ prop, value, page }: { prop: Property; value: PropertyVa
     case 'url':
       return <a href={String(value)} target="_blank" rel="noreferrer">{String(value).replace(/^https?:\/\//, '')}</a>;
     case 'sprint':
-      return <span>{boot.sprints.find((s) => s.id === value)?.name ?? ''}</span>;
+      return <span style={{ whiteSpace: 'nowrap' }}>{sprintLabel(String(value), boot.sprints, today())}</span>;
     case 'relation':
       return <RelationValue ids={list(value)} />;
     default:
