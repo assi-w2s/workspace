@@ -1,0 +1,140 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { Invalid, Store } from './store.ts';
+
+const fresh = (now?: () => Date) => new Store(':memory:', { now });
+
+test('first run creates the default Sections, Types and Views', () => {
+  const s = fresh();
+  assert.deepEqual(s.sections().map((p) => p.title), ['Documentation', 'Meetings', 'Manuals', 'Action items', 'Backlog', 'Sprints']);
+  assert.deepEqual(s.views('sec-actions').map((v) => v.name), ['Important & urgent', 'Important & not urgent', 'Urgent & not important', 'Not important & not urgent', 'No priority']);
+  assert.deepEqual(s.types().map((t) => t.name), ['Document', 'Meeting', 'Manual', 'Action item', 'Epic', 'Story']);
+});
+
+test('a Page added in a View takes its filter values and shows there', () => {
+  const s = fresh();
+  const p = s.createPage({ title: 'Send the R2 keys', viewId: 'v-iu' });
+  assert.deepEqual(p.types, ['action']);
+  assert.equal(p.props.priority, 'iu');
+  assert.deepEqual(s.runView('v-iu').map((x) => x.title), ['Send the R2 keys']);
+  assert.deepEqual(s.runView('v-np'), []);
+  s.updatePage(p.id, { props: { status: 'done' } });
+  assert.deepEqual(s.runView('v-iu'), [], 'done is hidden');
+  assert.equal(s.runView('v-iu', true).length, 1, 'shown with show done');
+});
+
+test('Epics and Stories get WS numbers from one counter; others do not', () => {
+  const s = fresh();
+  const e = s.createPage({ title: 'Epic', types: ['epic'] });
+  const d = s.createPage({ title: 'Doc', types: ['doc'] });
+  const st = s.createPage({ title: 'Story', viewId: 'v-stories' });
+  assert.equal(e.number, 1);
+  assert.equal(d.number, null);
+  assert.equal(st.number, 2);
+  assert.deepEqual(st.types, ['story']);
+  const later = s.updatePage(d.id, { types: ['doc', 'story'] });
+  assert.equal(later.number, 3, 'gains a number when it becomes a Story');
+  assert.throws(() => s.updatePage(e.id, { types: ['epic', 'story'] }), Invalid);
+  assert.equal(s.pageByNumber(2)?.title, 'Story');
+});
+
+test('epic points are the sum of its stories', () => {
+  const s = fresh();
+  const e = s.createPage({ title: 'Epic', types: ['epic'] });
+  s.createPage({ title: 'a', types: ['story'], props: { epic: [e.id], points: 3, status: 'done' } });
+  s.createPage({ title: 'b', types: ['story'], props: { epic: [e.id], points: 5 } });
+  const got = s.page(e.id);
+  assert.equal(got.props.points, 8);
+  assert.equal(got.props.points_done, 3);
+  assert.equal(s.runView('v-epics')[0].props.points, 8);
+});
+
+test('drag to rank: order holds in the Backlog view', () => {
+  const s = fresh();
+  const a = s.createPage({ title: 'A', viewId: 'v-stories' });
+  const b = s.createPage({ title: 'B', viewId: 'v-stories' });
+  const c = s.createPage({ title: 'C', viewId: 'v-stories' });
+  s.moveRank(c.id, null, a.id); // to the top
+  assert.deepEqual(s.runView('v-stories').map((p) => p.title), ['C', 'A', 'B']);
+  s.moveRank(a.id, b.id, null); // to the bottom
+  assert.deepEqual(s.runView('v-stories').map((p) => p.title), ['C', 'B', 'A']);
+});
+
+test('a Story in a Sprint leaves the Backlog; unfinished ones move on', () => {
+  const s = fresh();
+  s.saveSprint({ id: 's1', name: 'S1', startsOn: '2026-12-01', endsOn: '2026-12-14' });
+  s.saveSprint({ id: 's2', name: 'S2', startsOn: '2026-12-15', endsOn: '2026-12-28' });
+  assert.throws(() => s.saveSprint({ id: 's3', name: 'S3', startsOn: '2026-12-10', endsOn: '2026-12-20' }), Invalid);
+  const a = s.createPage({ title: 'A', types: ['story'], props: { sprint: 's1' } });
+  s.createPage({ title: 'B', types: ['story'], props: { sprint: 's1', status: 'done' } });
+  assert.deepEqual(s.runView('v-stories'), []);
+  assert.equal(s.moveUnfinished('s1', 's2'), 1);
+  assert.equal(s.page(a.id).props.sprint, 's2');
+  assert.equal(s.moveUnfinished('s2', null), 1);
+  assert.deepEqual(s.runView('v-stories').map((p) => p.title), ['A']);
+});
+
+test('backlinks follow @ links in bodies and update on edit', () => {
+  const s = fresh();
+  const story = s.createPage({ title: 'WS story', types: ['story'] });
+  const meeting = s.createPage({
+    title: 'Review', types: ['meeting'],
+    body: [{ type: 'paragraph', content: [{ type: 'text', text: 'Start with ' }, { type: 'pageMention', props: { pageId: story.id } }] }],
+  });
+  assert.deepEqual(s.backlinks(story.id).map((b) => [b.title, b.snippet]), [['Review', 'Start with']]);
+  s.updatePage(meeting.id, { body: [] });
+  assert.deepEqual(s.backlinks(story.id), []);
+});
+
+test('trash hides, restores, and empties after 30 days', () => {
+  let now = new Date('2026-12-01T00:00:00Z');
+  const s = fresh(() => now);
+  const p = s.createPage({ title: 'Old', types: ['doc'] });
+  s.trashPage(p.id);
+  assert.deepEqual(s.runView('v-docs'), []);
+  assert.equal(s.trash().length, 1);
+  s.restorePage(p.id);
+  assert.equal(s.runView('v-docs').length, 1);
+  s.trashPage(p.id);
+  now = new Date('2026-12-30T00:00:00Z');
+  assert.equal(s.purgeTrash(), 0);
+  now = new Date('2027-01-01T00:00:00Z');
+  assert.equal(s.purgeTrash(), 1);
+});
+
+test('search by title or WS id', () => {
+  const s = fresh();
+  s.createPage({ title: 'Picture reuse', types: ['story'] });
+  s.createPage({ title: 'Reuse notes', types: ['doc'] });
+  assert.deepEqual(s.search('ws-1').map((p) => p.title), ['Picture reuse']);
+  assert.deepEqual(s.search('reuse').map((p) => p.title).sort(), ['Picture reuse', 'Reuse notes']);
+  assert.equal(s.search('reu')[0].title, 'Reuse notes', 'title prefix first');
+});
+
+test('built-in Properties and Types cannot be deleted; others clear their values', () => {
+  const s = fresh();
+  assert.throws(() => s.deleteProperty('status'), Invalid);
+  assert.throws(() => s.deleteType('story'), Invalid);
+  const p = s.createPage({ title: 'x', types: ['doc'], props: { tags: ['a'] } });
+  s.deleteProperty('tags');
+  assert.equal(s.page(p.id).props.tags, undefined);
+});
+
+test('data survives closing and reopening the file', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ws-'));
+  try {
+    const file = join(dir, 'w.db');
+    const a = new Store(file);
+    a.createPage({ title: 'Kept', viewId: 'v-iu' });
+    a.close();
+    const b = new Store(file);
+    assert.deepEqual(b.runView('v-iu').map((p) => p.title), ['Kept']);
+    assert.equal(b.sections().length, 6, 'not seeded twice');
+    b.close();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

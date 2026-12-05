@@ -1,0 +1,380 @@
+// The Database: one SQLite file (ADR 0002, 0003, 0004). Plain SQL, JSON columns.
+import { DatabaseSync } from 'node:sqlite';
+import { randomUUID } from 'node:crypto';
+import type { Page, Person, Property, PropertyValue, Sprint, Type, View } from '../core/model.ts';
+import { rankAfterLast, rankBetween } from '../core/rank.ts';
+import { linkedPageIds, plainText } from '../core/links.ts';
+import { epicPoints, needsNumber, typesProblem } from '../core/points.ts';
+import { defaultsFromFilter, indexProperties, runView, statusGroupOf } from '../core/views.ts';
+import { validateSprint } from '../core/sprints.ts';
+import { DEFAULT_SETTINGS, PROPERTIES, SECTIONS, TYPES } from './seed.ts';
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS pages (
+  id TEXT PRIMARY KEY,
+  number INTEGER UNIQUE,
+  title TEXT NOT NULL DEFAULT '',
+  types TEXT NOT NULL DEFAULT '[]',
+  props TEXT NOT NULL DEFAULT '{}',
+  body TEXT,
+  parent_id TEXT,
+  rank TEXT NOT NULL,
+  sidebar INTEGER,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE INDEX IF NOT EXISTS pages_parent ON pages(parent_id);
+CREATE TABLE IF NOT EXISTS links (
+  from_id TEXT NOT NULL,
+  to_id TEXT NOT NULL,
+  PRIMARY KEY (from_id, to_id)
+);
+CREATE INDEX IF NOT EXISTS links_to ON links(to_id);
+CREATE TABLE IF NOT EXISTS properties (id TEXT PRIMARY KEY, position INTEGER NOT NULL, data TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS types (id TEXT PRIMARY KEY, position INTEGER NOT NULL, data TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS views (id TEXT PRIMARY KEY, section_id TEXT NOT NULL, position INTEGER NOT NULL, data TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS people (id TEXT PRIMARY KEY, name TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS sprints (id TEXT PRIMARY KEY, name TEXT NOT NULL, starts_on TEXT NOT NULL, ends_on TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS images (id TEXT PRIMARY KEY, mime TEXT NOT NULL, data BLOB NOT NULL, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+`;
+
+export class NotFound extends Error {}
+export class Invalid extends Error {}
+
+interface PageRow {
+  id: string; number: number | null; title: string; types: string; props: string; body: string | null;
+  parent_id: string | null; rank: string; sidebar: number | null; created_at: string; updated_at: string; deleted_at: string | null;
+}
+
+const toPage = (r: PageRow): Page => ({
+  id: r.id, number: r.number, title: r.title, types: JSON.parse(r.types), props: JSON.parse(r.props),
+  body: r.body ? JSON.parse(r.body) : null, parentId: r.parent_id, rank: r.rank, sidebar: r.sidebar,
+  createdAt: r.created_at, updatedAt: r.updated_at, deletedAt: r.deleted_at,
+});
+
+export interface Backlink { id: string; number: number | null; title: string; types: string[]; snippet: string }
+
+export class Store {
+  readonly db: DatabaseSync;
+  private now: () => Date;
+
+  constructor(path: string, opts: { now?: () => Date } = {}) {
+    this.db = new DatabaseSync(path);
+    this.now = opts.now ?? (() => new Date());
+    this.db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
+    this.db.exec(SCHEMA);
+    if (!this.getSetting('seeded')) this.seed();
+    this.purgeTrash();
+  }
+
+  close(): void {
+    this.db.close();
+  }
+
+  private stamp(): string {
+    return this.now().toISOString();
+  }
+
+  private tx<T>(fn: () => T): T {
+    this.db.exec('BEGIN');
+    try {
+      const out = fn();
+      this.db.exec('COMMIT');
+      return out;
+    } catch (e) {
+      this.db.exec('ROLLBACK');
+      throw e;
+    }
+  }
+
+  // ---- settings ----
+  getSetting<T = unknown>(key: string): T | null {
+    const r = this.db.prepare('SELECT value FROM settings WHERE key = ?').get(key) as { value: string } | undefined;
+    return r ? (JSON.parse(r.value) as T) : null;
+  }
+  setSetting(key: string, value: unknown): void {
+    this.db.prepare('INSERT INTO settings(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, JSON.stringify(value));
+  }
+
+  private seed(): void {
+    this.tx(() => {
+      TYPES.forEach((t, i) => this.db.prepare('INSERT INTO types(id, position, data) VALUES (?, ?, ?)').run(t.id, i, JSON.stringify(t)));
+      PROPERTIES.forEach((p, i) => this.db.prepare('INSERT INTO properties(id, position, data) VALUES (?, ?, ?)').run(p.id, i, JSON.stringify(p)));
+      const stamp = this.stamp();
+      let rank: string | null = null;
+      SECTIONS.forEach((s, i) => {
+        rank = rankBetween(rank, null);
+        const body = s.views.map((v) => ({ type: 'view', props: { viewId: v.id } }));
+        this.db
+          .prepare('INSERT INTO pages(id, title, types, props, body, rank, sidebar, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+          .run(s.id, s.title, '[]', JSON.stringify({ icon: s.icon }), JSON.stringify(body), rank, i, stamp, stamp);
+        s.views.forEach((v, j) => this.db.prepare('INSERT INTO views(id, section_id, position, data) VALUES (?, ?, ?, ?)').run(v.id, s.id, j, JSON.stringify({ ...v, sectionId: s.id })));
+      });
+      for (const [k, v] of Object.entries(DEFAULT_SETTINGS)) this.setSetting(k, v);
+      this.setSetting('next_number', 1);
+      this.setSetting('seeded', true);
+    });
+  }
+
+  // ---- schema-ish lists ----
+  types(): Type[] {
+    return (this.db.prepare('SELECT data FROM types ORDER BY position').all() as { data: string }[]).map((r) => JSON.parse(r.data));
+  }
+  properties(): Property[] {
+    return (this.db.prepare('SELECT data FROM properties ORDER BY position').all() as { data: string }[]).map((r) => JSON.parse(r.data));
+  }
+  views(sectionId?: string): View[] {
+    const rows = sectionId
+      ? this.db.prepare('SELECT data FROM views WHERE section_id = ? ORDER BY position').all(sectionId)
+      : this.db.prepare('SELECT data FROM views ORDER BY section_id, position').all();
+    return (rows as { data: string }[]).map((r) => JSON.parse(r.data));
+  }
+  view(id: string): View {
+    const r = this.db.prepare('SELECT data FROM views WHERE id = ?').get(id) as { data: string } | undefined;
+    if (!r) throw new NotFound(`No View ${id}`);
+    return JSON.parse(r.data);
+  }
+  people(): Person[] {
+    return this.db.prepare('SELECT id, name FROM people ORDER BY name').all() as unknown as Person[];
+  }
+  sprints(): Sprint[] {
+    return (this.db.prepare('SELECT id, name, starts_on, ends_on FROM sprints ORDER BY starts_on').all() as { id: string; name: string; starts_on: string; ends_on: string }[])
+      .map((r) => ({ id: r.id, name: r.name, startsOn: r.starts_on, endsOn: r.ends_on }));
+  }
+
+  saveType(t: Type): Type {
+    const exists = this.db.prepare('SELECT 1 FROM types WHERE id = ?').get(t.id);
+    if (exists) this.db.prepare('UPDATE types SET data = ? WHERE id = ?').run(JSON.stringify(t), t.id);
+    else this.db.prepare('INSERT INTO types(id, position, data) VALUES (?, (SELECT COALESCE(MAX(position), -1) + 1 FROM types), ?)').run(t.id, JSON.stringify(t));
+    return t;
+  }
+  deleteType(id: string): void {
+    const t = this.types().find((x) => x.id === id);
+    if (t?.builtin) throw new Invalid('Epic and Story are built in and cannot be deleted.');
+    this.db.prepare('DELETE FROM types WHERE id = ?').run(id);
+  }
+
+  saveProperty(p: Property): Property {
+    const exists = this.db.prepare('SELECT 1 FROM properties WHERE id = ?').get(p.id);
+    if (exists) this.db.prepare('UPDATE properties SET data = ? WHERE id = ?').run(JSON.stringify(p), p.id);
+    else this.db.prepare('INSERT INTO properties(id, position, data) VALUES (?, (SELECT COALESCE(MAX(position), -1) + 1 FROM properties), ?)').run(p.id, JSON.stringify(p));
+    return p;
+  }
+  deleteProperty(id: string): void {
+    const p = this.properties().find((x) => x.id === id);
+    if (p?.builtin) throw new Invalid(`${p.name} is used by the app and cannot be deleted.`);
+    this.tx(() => {
+      this.db.prepare('DELETE FROM properties WHERE id = ?').run(id);
+      this.db.prepare("UPDATE pages SET props = json_remove(props, '$.' || ?) WHERE json_type(props, '$.' || ?) IS NOT NULL").run(id, id);
+    });
+  }
+
+  saveView(v: View): View {
+    const exists = this.db.prepare('SELECT 1 FROM views WHERE id = ?').get(v.id);
+    if (exists) this.db.prepare('UPDATE views SET data = ?, section_id = ? WHERE id = ?').run(JSON.stringify(v), v.sectionId, v.id);
+    else this.db.prepare('INSERT INTO views(id, section_id, position, data) VALUES (?, ?, (SELECT COALESCE(MAX(position), -1) + 1 FROM views WHERE section_id = ?), ?)').run(v.id, v.sectionId, v.sectionId, JSON.stringify(v));
+    return v;
+  }
+  deleteView(id: string): void {
+    this.db.prepare('DELETE FROM views WHERE id = ?').run(id);
+  }
+
+  addPerson(name: string): Person {
+    const p = { id: randomUUID(), name: name.trim() };
+    if (!p.name) throw new Invalid('A person needs a name.');
+    this.db.prepare('INSERT INTO people(id, name) VALUES (?, ?)').run(p.id, p.name);
+    return p;
+  }
+  renamePerson(id: string, name: string): void {
+    this.db.prepare('UPDATE people SET name = ? WHERE id = ?').run(name.trim(), id);
+  }
+  deletePerson(id: string): void {
+    this.db.prepare('DELETE FROM people WHERE id = ?').run(id);
+  }
+
+  saveSprint(s: Sprint): Sprint {
+    const errors = validateSprint(s, this.sprints());
+    if (errors.length) throw new Invalid(errors.join(' '));
+    this.db
+      .prepare('INSERT INTO sprints(id, name, starts_on, ends_on) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET name = excluded.name, starts_on = excluded.starts_on, ends_on = excluded.ends_on')
+      .run(s.id, s.name, s.startsOn, s.endsOn);
+    return s;
+  }
+  deleteSprint(id: string): void {
+    this.tx(() => {
+      this.db.prepare("UPDATE pages SET props = json_remove(props, '$.sprint') WHERE json_extract(props, '$.sprint') = ?").run(id);
+      this.db.prepare('DELETE FROM sprints WHERE id = ?').run(id);
+    });
+  }
+  /** Move a Sprint's unfinished Stories to another Sprint, or to the Backlog when `to` is null. */
+  moveUnfinished(fromSprintId: string, to: string | null): number {
+    const props = indexProperties(this.properties());
+    const stories = this.allPages().filter((p) => p.props.sprint === fromSprintId && statusGroupOf(props.get('status'), p.props.status ?? null) !== 'done');
+    for (const s of stories) this.updatePage(s.id, { props: { sprint: to } });
+    return stories.length;
+  }
+
+  // ---- pages ----
+  allPages(includeTrash = false): Page[] {
+    const rows = this.db.prepare(`SELECT * FROM pages ${includeTrash ? '' : 'WHERE deleted_at IS NULL'}`).all() as unknown as PageRow[];
+    return rows.map(toPage);
+  }
+
+  page(id: string): Page {
+    const r = this.db.prepare('SELECT * FROM pages WHERE id = ?').get(id) as PageRow | undefined;
+    if (!r) throw new NotFound(`No Page ${id}`);
+    return this.withComputed(toPage(r));
+  }
+
+  pageByNumber(n: number): Page | null {
+    const r = this.db.prepare('SELECT * FROM pages WHERE number = ?').get(n) as PageRow | undefined;
+    return r ? this.withComputed(toPage(r)) : null;
+  }
+
+  /** Epic points are derived, never stored. */
+  private withComputed(p: Page, all?: Page[]): Page {
+    if (!p.types.includes('epic')) return p;
+    const props = indexProperties(this.properties());
+    const pts = epicPoints(p.id, all ?? this.allPages(), (s) => statusGroupOf(props.get('status'), s.props.status ?? null) === 'done');
+    return { ...p, props: { ...p.props, points: pts.total, points_done: pts.done } };
+  }
+
+  sections(): Page[] {
+    return (this.db.prepare('SELECT * FROM pages WHERE sidebar IS NOT NULL AND deleted_at IS NULL ORDER BY sidebar').all() as unknown as PageRow[]).map(toPage);
+  }
+
+  runView(viewId: string, showDone = false): Page[] {
+    const all = this.allPages();
+    const rows = runView(this.view(viewId), all, indexProperties(this.properties()), showDone);
+    return rows.map((p) => this.withComputed(p, all));
+  }
+
+  private takeNumber(): number {
+    const n = this.getSetting<number>('next_number') ?? 1;
+    this.setSetting('next_number', n + 1);
+    return n;
+  }
+
+  createPage(input: { title?: string; types?: string[]; props?: Record<string, PropertyValue>; parentId?: string | null; body?: unknown; viewId?: string }): Page {
+    return this.tx(() => {
+      let types = input.types ?? [];
+      let props: Record<string, PropertyValue> = {};
+      if (input.viewId) {
+        const d = defaultsFromFilter(this.view(input.viewId), indexProperties(this.properties()));
+        types = [...new Set([...d.types, ...types])];
+        props = { ...d.props };
+      }
+      props = { ...props, ...(input.props ?? {}) };
+      const problem = typesProblem(types);
+      if (problem) throw new Invalid(problem);
+      const ranks = (this.db.prepare('SELECT rank FROM pages').all() as { rank: string }[]).map((r) => r.rank);
+      const stamp = this.stamp();
+      const page: Page = {
+        id: randomUUID(), number: needsNumber(types) ? this.takeNumber() : null, title: input.title ?? '', types, props,
+        body: input.body ?? null, parentId: input.parentId ?? null, rank: rankAfterLast(ranks), sidebar: null,
+        createdAt: stamp, updatedAt: stamp, deletedAt: null,
+      };
+      this.db
+        .prepare('INSERT INTO pages(id, number, title, types, props, body, parent_id, rank, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(page.id, page.number, page.title, JSON.stringify(types), JSON.stringify(props), page.body === null ? null : JSON.stringify(page.body), page.parentId, page.rank, stamp, stamp);
+      this.writeLinks(page.id, page.body);
+      return page;
+    });
+  }
+
+  /** `props` merges: a key set to null removes that value. */
+  updatePage(id: string, patch: { title?: string; types?: string[]; props?: Record<string, PropertyValue>; body?: unknown; parentId?: string | null }): Page {
+    return this.tx(() => {
+      const cur = this.page(id);
+      const types = patch.types ?? cur.types;
+      const problem = typesProblem(types);
+      if (problem) throw new Invalid(problem);
+      const props = { ...cur.props };
+      delete props.points_done;
+      if (cur.types.includes('epic')) delete props.points; // derived
+      for (const [k, v] of Object.entries(patch.props ?? {})) {
+        if (v === null || (Array.isArray(v) && v.length === 0)) delete props[k];
+        else props[k] = v;
+      }
+      const number = cur.number ?? (needsNumber(types) ? this.takeNumber() : null);
+      const body = 'body' in patch ? patch.body : cur.body;
+      this.db
+        .prepare('UPDATE pages SET number = ?, title = ?, types = ?, props = ?, body = ?, parent_id = ?, updated_at = ? WHERE id = ?')
+        .run(number, patch.title ?? cur.title, JSON.stringify(types), JSON.stringify(props), body === null || body === undefined ? null : JSON.stringify(body), 'parentId' in patch ? (patch.parentId ?? null) : cur.parentId, this.stamp(), id);
+      if ('body' in patch) this.writeLinks(id, body);
+      return this.page(id);
+    });
+  }
+
+  /** Drop a Page between two neighbours (their ids; null = list edge). */
+  moveRank(id: string, beforeId: string | null, afterId: string | null): Page {
+    const rankOf = (x: string | null) => (x ? this.page(x).rank : null);
+    const rank = rankBetween(rankOf(beforeId), rankOf(afterId));
+    this.db.prepare('UPDATE pages SET rank = ?, updated_at = ? WHERE id = ?').run(rank, this.stamp(), id);
+    return this.page(id);
+  }
+
+  trashPage(id: string): void {
+    this.page(id);
+    this.db.prepare('UPDATE pages SET deleted_at = ? WHERE id = ?').run(this.stamp(), id);
+  }
+  restorePage(id: string): Page {
+    this.db.prepare('UPDATE pages SET deleted_at = NULL WHERE id = ?').run(id);
+    return this.page(id);
+  }
+  trash(): Page[] {
+    return (this.db.prepare('SELECT * FROM pages WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC').all() as unknown as PageRow[]).map(toPage);
+  }
+  /** Trash empties after 30 days. */
+  purgeTrash(): number {
+    const cutoff = new Date(this.now().getTime() - 30 * 24 * 3600 * 1000).toISOString();
+    const gone = this.db.prepare('SELECT id FROM pages WHERE deleted_at IS NOT NULL AND deleted_at < ?').all(cutoff) as { id: string }[];
+    this.tx(() => {
+      for (const { id } of gone) {
+        this.db.prepare('DELETE FROM links WHERE from_id = ? OR to_id = ?').run(id, id);
+        this.db.prepare('DELETE FROM pages WHERE id = ?').run(id);
+      }
+    });
+    return gone.length;
+  }
+
+  // ---- links ----
+  private writeLinks(fromId: string, body: unknown): void {
+    this.db.prepare('DELETE FROM links WHERE from_id = ?').run(fromId);
+    for (const to of linkedPageIds(body)) if (to !== fromId) this.db.prepare('INSERT OR IGNORE INTO links(from_id, to_id) VALUES (?, ?)').run(fromId, to);
+  }
+
+  /** Pages whose bodies link to this one ("Linked from"). */
+  backlinks(id: string): Backlink[] {
+    const rows = this.db
+      .prepare('SELECT p.* FROM links l JOIN pages p ON p.id = l.from_id WHERE l.to_id = ? AND p.deleted_at IS NULL ORDER BY p.updated_at DESC')
+      .all(id) as unknown as PageRow[];
+    return rows.map(toPage).map((p) => ({ id: p.id, number: p.number, title: p.title, types: p.types, snippet: plainText(p.body, 160) }));
+  }
+
+  // ---- search (⌘O) ----
+  search(q: string, limit = 20): Page[] {
+    const s = q.trim();
+    if (!s) return (this.db.prepare('SELECT * FROM pages WHERE deleted_at IS NULL ORDER BY updated_at DESC LIMIT ?').all(limit) as unknown as PageRow[]).map(toPage);
+    const num = s.match(/^(?:ws-?)?(\d+)$/i);
+    const rows = this.db
+      .prepare(`SELECT *, CASE WHEN number = ? THEN 0 WHEN title LIKE ? THEN 1 ELSE 2 END AS score
+                FROM pages WHERE deleted_at IS NULL AND (number = ? OR title LIKE ?) ORDER BY score, updated_at DESC LIMIT ?`)
+      .all(num ? Number(num[1]) : -1, `${s}%`, num ? Number(num[1]) : -1, `%${s}%`, limit) as unknown as PageRow[];
+    return rows.map(toPage);
+  }
+
+  // ---- images (pasted into bodies; kept in the database so one backup covers them) ----
+  addImage(mime: string, data: Uint8Array): string {
+    const id = randomUUID();
+    this.db.prepare('INSERT INTO images(id, mime, data, created_at) VALUES (?, ?, ?, ?)').run(id, mime, data, this.stamp());
+    return id;
+  }
+  image(id: string): { mime: string; data: Uint8Array } {
+    const r = this.db.prepare('SELECT mime, data FROM images WHERE id = ?').get(id) as { mime: string; data: Uint8Array } | undefined;
+    if (!r) throw new NotFound(`No image ${id}`);
+    return r;
+  }
+}

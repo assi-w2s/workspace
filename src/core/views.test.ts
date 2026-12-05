@@ -24,7 +24,7 @@ function page(over: Partial<Page>): Page {
   n++;
   return {
     id: 'p' + n, number: null, title: 'Page ' + n, types: ['action'], props: {}, body: null,
-    parentId: null, rank: 'a' + n, createdAt: '2026-12-01T10:00:00Z', updatedAt: '2026-12-01T10:00:00Z', deletedAt: null,
+    parentId: null, rank: 'a' + n, sidebar: null, createdAt: '2026-12-01T10:00:00Z', updatedAt: '2026-12-01T10:00:00Z', deletedAt: null,
     ...over,
   };
 }

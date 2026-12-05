@@ -9,7 +9,8 @@ export type PropertyKind =
   | 'person' // values are Person ids, several allowed
   | 'relation' // values are Page ids
   | 'checkbox'
-  | 'url';
+  | 'url'
+  | 'sprint'; // value is a Sprint id; built in, one per Story
 
 export type StatusGroup = 'not_started' | 'in_progress' | 'done';
 
@@ -30,7 +31,7 @@ export interface Property {
 }
 
 /** Automatic, read-only columns every View may show. */
-export type AutoColumn = 'id' | 'title' | 'created' | 'last_edited' | 'branches' | 'linked_from';
+export type AutoColumn = 'id' | 'title' | 'type' | 'created' | 'last_edited' | 'branches' | 'linked_from';
 
 export type PropertyValue = string | number | boolean | string[] | null;
 
@@ -43,6 +44,7 @@ export interface Page {
   body: unknown; // BlockNote document (JSON)
   parentId: string | null; // the Page whose body holds this Sub-page
   rank: string; // fractional index; order among Stories
+  sidebar: number | null; // position in the sidebar when the Page is a Section
   createdAt: string; // ISO timestamp
   updatedAt: string;
   deletedAt: string | null; // in Trash when set
