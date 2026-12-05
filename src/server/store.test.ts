@@ -154,3 +154,12 @@ test('ended sprints with unfinished stories are listed with the next sprint; ad-
   const added = s.createPage({ title: 'new', view });
   assert.deepEqual([added.types, added.props.sprint], [['story'], 's1'], 'added in a Sprint, it lands in that Sprint');
 });
+
+test('a new Section goes to the bottom of the sidebar; trashing it takes it out', () => {
+  const s = fresh();
+  const p = s.createPage({ title: 'Reading list', section: true });
+  assert.equal(s.sections().at(-1)?.title, 'Reading list');
+  assert.equal(p.sidebar, 6);
+  s.trashPage(p.id);
+  assert.equal(s.sections().length, 6);
+});

@@ -118,6 +118,7 @@ export function runView(view: View, pages: Page[], props: PropertyIndex, showDon
   const rows = pages.filter(
     (p) =>
       !p.deletedAt &&
+      p.sidebar === null && // Sections are where Views live, not rows in them
       view.filter.every((c) => matches(p, c, props)) &&
       (showDone || !view.hideDone || !isDone(p, props)),
   );

@@ -116,7 +116,7 @@ export function PageView({ id }: { id: string }) {
       {page.number !== null && <Branches page={page} />}
 
       <div className="hr" />
-      <Editor pageId={page.id} initial={page.body} theme={boot.settings.theme ?? 'dark'} onSave={(body) => save({ body })} />
+      <Editor pageId={page.id} initial={page.body} onSave={(body) => save({ body })} />
 
       {backlinks.length > 0 && (
         <section className="backlinks" aria-label="Linked from">

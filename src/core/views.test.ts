@@ -84,3 +84,9 @@ test('a Page added in a View takes its filter values', () => {
   const v: View = { ...quadrant, filter: [{ field: 'status', op: 'in_group', value: 'in_progress' }, { field: 'tags', op: 'contains', value: 'a' }] };
   assert.deepEqual(defaultsFromFilter(v, props), { types: [], props: { status: 'doing', tags: ['a'] } });
 });
+
+test('Sections never show as rows', () => {
+  const view = { id: 'v', sectionId: 's', name: 'All', filter: [], sort: [], columns: [] };
+  const rows = runView(view, [page({ id: 'a', title: 'A' }), { ...page({ id: 's', title: 'Docs' }), sidebar: 0 }], new Map());
+  assert.deepEqual(rows.map((r) => r.id), ['a']);
+});

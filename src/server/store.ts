@@ -106,7 +106,8 @@ export class Store {
       let rank: string | null = null;
       SECTIONS.forEach((s, i) => {
         rank = rankBetween(rank, null);
-        const body = s.views.map((v) => ({ type: 'view', props: { viewId: v.id } }));
+        const intro = s.intro ? [{ type: 'paragraph', content: [{ type: 'text', text: s.intro, styles: {} }] }] : [];
+        const body = [...intro, ...s.views.map((v) => ({ type: 'view', props: { viewId: v.id } }))];
         this.db
           .prepare('INSERT INTO pages(id, title, types, props, body, rank, sidebar, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
           .run(s.id, s.title, '[]', JSON.stringify({ icon: s.icon }), JSON.stringify(body), rank, i, stamp, stamp);
@@ -277,7 +278,7 @@ export class Store {
     return n;
   }
 
-  createPage(input: { title?: string; types?: string[]; props?: Record<string, PropertyValue>; parentId?: string | null; body?: unknown; viewId?: string; view?: View }): Page {
+  createPage(input: { title?: string; types?: string[]; props?: Record<string, PropertyValue>; parentId?: string | null; body?: unknown; viewId?: string; view?: View; section?: boolean }): Page {
     return this.tx(() => {
       let types = input.types ?? [];
       let props: Record<string, PropertyValue> = {};
@@ -294,12 +295,14 @@ export class Store {
       const stamp = this.stamp();
       const page: Page = {
         id: randomUUID(), number: needsNumber(types) ? this.takeNumber() : null, title: input.title ?? '', types, props,
-        body: input.body ?? null, parentId: input.parentId ?? null, rank: rankAfterLast(ranks), sidebar: null,
+        body: input.body ?? null, parentId: input.parentId ?? null, rank: rankAfterLast(ranks),
+        // A new Section goes to the bottom of the sidebar.
+        sidebar: input.section ? ((this.db.prepare('SELECT MAX(sidebar) AS m FROM pages').get() as { m: number | null }).m ?? -1) + 1 : null,
         createdAt: stamp, updatedAt: stamp, deletedAt: null,
       };
       this.db
-        .prepare('INSERT INTO pages(id, number, title, types, props, body, parent_id, rank, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        .run(page.id, page.number, page.title, JSON.stringify(types), JSON.stringify(props), page.body === null ? null : JSON.stringify(page.body), page.parentId, page.rank, stamp, stamp);
+        .prepare('INSERT INTO pages(id, number, title, types, props, body, parent_id, rank, sidebar, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(page.id, page.number, page.title, JSON.stringify(types), JSON.stringify(props), page.body === null ? null : JSON.stringify(page.body), page.parentId, page.rank, page.sidebar, stamp, stamp);
       this.writeLinks(page.id, page.body);
       return page;
     });

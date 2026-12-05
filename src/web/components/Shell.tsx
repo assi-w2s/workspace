@@ -1,9 +1,10 @@
-import { MagnifyingGlass, X } from '@phosphor-icons/react';
+import { MagnifyingGlass, Plus, X } from '@phosphor-icons/react';
+import { api } from '../api.ts';
 import { useWs } from '../state.tsx';
 import { NamedIcon } from './icons.tsx';
 
 export function Sidebar() {
-  const { boot, current, open } = useWs();
+  const { boot, current, open, reload } = useWs();
   return (
     <nav className="sidebar" aria-label="Sections">
       <div className="brand"><i aria-hidden="true" />Workspace</div>
@@ -18,6 +19,13 @@ export function Sidebar() {
           {s.title}
         </button>
       ))}
+      <button className="nav quiet" onClick={async () => {
+        const p = await api.create({ title: 'New section', section: true });
+        await reload();
+        open(p.id);
+      }}>
+        <Plus size={16} aria-hidden="true" />New section
+      </button>
       <div className="sep" />
       <button className="nav quiet" aria-current={current === 'settings' ? 'page' : undefined} onClick={() => open('settings')}>
         <NamedIcon name="gear" />Settings

@@ -1,7 +1,9 @@
-// A Section: its title and its Views stacked in one column.
-import { useState } from 'react';
+// A Section: a Page in the sidebar whose body holds Views as blocks, with text around them.
+import { useEffect, useMemo, useState } from 'react';
 import type { Page, View } from '../../core/model.ts';
+import { api } from '../api.ts';
 import { useWs } from '../state.tsx';
+import { Editor, SectionContext } from './Editor.tsx';
 import { useRowCount, ViewTable } from './ViewTable.tsx';
 
 const QUADRANT_COLOUR: Record<string, string> = {
@@ -30,30 +32,57 @@ function QuadrantHeading({ view, showDone }: { view: View; showDone: boolean }) 
 }
 
 export function SectionPage({ section }: { section: Page }) {
-  const { boot } = useWs();
+  const { boot, reload, close, setTitle } = useWs();
   const views = boot.views.filter((v) => v.sectionId === section.id);
   const [showDone, setShowDone] = useState(false);
+  const [title, setTitleDraft] = useState(section.title);
   const hasDoneToggle = views.some((v) => v.hideDone);
-  const lede: Record<string, string> = {
-    'sec-actions': 'Everything with Type Action item, sorted by Eisenhower priority.',
-    'sec-backlog': 'Stories in no Sprint, in Rank order.',
+  // The body is read fresh on opening, so saves don't have to refresh the whole app.
+  const [body, setBody] = useState<unknown>(undefined);
+  useEffect(() => { api.page(section.id).then((r) => setBody(r.page.body ?? null)); }, [section.id]);
+
+  const ctx = useMemo(() => ({
+    sectionId: section.id,
+    renderView: (viewId: string) => {
+      const v = boot.views.find((x) => x.id === viewId);
+      if (!v) return <p className="dim">This view was deleted.</p>;
+      return <ViewTable view={v} showDone={showDone} heading={quadrantOf(v) ? <QuadrantHeading view={v} showDone={showDone} /> : undefined} />;
+    },
+  }), [boot.views, showDone, section.id]);
+
+  const rename = async () => {
+    const t = title.trim();
+    if (!t || t === section.title) return setTitleDraft(section.title);
+    await api.update(section.id, { title: t });
+    setTitle(section.id, t);
+    await reload();
   };
 
   return (
     <div className="content">
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <h1 className="title">{section.title}</h1>
-        {lede[section.id] && <p className="lede">{lede[section.id]}{hasDoneToggle && !showDone ? ' Done items are hidden.' : ''}</p>}
+        <input className="title" aria-label="Section title" value={title} onChange={(e) => setTitleDraft(e.target.value)} onBlur={rename}
+          onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
         {hasDoneToggle && (
           <div className="row" style={{ marginTop: 6 }}>
             <button className="btn" aria-pressed={showDone} onClick={() => setShowDone((s) => !s)}>Show done</button>
+            {!showDone && <span className="dim">Done items are hidden.</span>}
           </div>
         )}
       </div>
-      {views.map((v) => (
-        <ViewTable key={v.id} view={v} showDone={showDone} heading={quadrantOf(v) ? <QuadrantHeading view={v} showDone={showDone} /> : undefined} />
-      ))}
-      {!views.length && <p className="empty">This Section has no Views yet.</p>}
+      <SectionContext.Provider value={ctx}>
+        {body !== undefined && (
+          <Editor key={section.id} pageId={section.id} initial={body} section onSave={(b) => api.update(section.id, { body: b })} />
+        )}
+      </SectionContext.Provider>
+      <div className="row">
+        <button className="btn" onClick={async () => {
+          if (!window.confirm(`Move the ${section.title} Section to Trash? Its Pages stay in the Database.`)) return;
+          await api.trash(section.id);
+          close(section.id);
+          await reload();
+        }}>Move Section to Trash</button>
+      </div>
     </div>
   );
 }

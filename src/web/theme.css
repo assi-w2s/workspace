@@ -145,3 +145,9 @@ table.grid { border-collapse: collapse; width: 100%; }
 .offerbar:empty { display: none; }
 .offerbar { padding: 16px 48px 0; max-width: 1040px; display: flex; flex-direction: column; gap: 8px; }
 .view h2 .pill { font-weight: 500; letter-spacing: 0; text-transform: none; }
+.subpage { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 6px; color: var(--muted); }
+.subpage:hover { background: var(--surface); }
+.subpage .rowlink { font-weight: 500; text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 3px; }
+.viewblock { width: 100%; padding: 8px 0; cursor: auto; }
+.bn-block-content[data-content-type='view'] { width: 100%; }
+.viewblock { font-size: 14px; }

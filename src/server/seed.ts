@@ -50,6 +50,7 @@ export interface SeedSection {
   id: string;
   title: string;
   icon: string;
+  intro?: string; // a paragraph above the Views; the owner can edit it
   views: Omit<View, 'sectionId'>[];
 }
 
@@ -75,7 +76,7 @@ export const SECTIONS: SeedSection[] = [
     views: [{ id: 'v-manuals', name: 'Manuals', filter: [ofType('manual')], sort: [{ field: 'title', dir: 'asc' }], columns: cols('title', 'tags', 'doc_status', 'last_edited') }],
   },
   {
-    id: 'sec-actions', title: 'Action items', icon: 'check-square',
+    id: 'sec-actions', title: 'Action items', icon: 'check-square', intro: 'Everything with Type Action item, by Eisenhower priority.',
     views: [
       quadrant('v-iu', 'Important & urgent', { field: 'priority', op: 'is', value: 'iu' }),
       quadrant('v-in', 'Important & not urgent', { field: 'priority', op: 'is', value: 'in' }),
@@ -85,7 +86,7 @@ export const SECTIONS: SeedSection[] = [
     ],
   },
   {
-    id: 'sec-backlog', title: 'Backlog', icon: 'list',
+    id: 'sec-backlog', title: 'Backlog', icon: 'list', intro: 'Stories in no Sprint, in Rank order. Drag to reorder.',
     views: [
       { id: 'v-epics', name: 'Epics', filter: [ofType('epic')], sort: [{ field: 'rank', dir: 'asc' }], columns: cols('id', 'title', 'status', 'points') },
       {
