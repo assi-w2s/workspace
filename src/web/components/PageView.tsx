@@ -7,7 +7,7 @@ import { api, type Backlink, type BranchLink } from '../api.ts';
 import { useWs } from '../state.tsx';
 import { formatDate, rememberTitle } from './Cell.tsx';
 import { Editor } from './Editor.tsx';
-import { PropertyEditor } from './PropertyEditor.tsx';
+import { PropertyEditor, TagPicker } from './PropertyEditor.tsx';
 import { announceChange } from './ViewTable.tsx';
 
 const isEmpty = (v: PropertyValue | undefined) => v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length);
@@ -68,7 +68,6 @@ export function PageView({ id }: { id: string }) {
   const filled = props.filter((p) => !isEmpty(page.props[p.id]));
   const empty = props.filter((p) => isEmpty(page.props[p.id]));
   const typeName = (t: string) => boot.types.find((x) => x.id === t)?.name ?? t;
-  const otherTypes = boot.types.filter((t) => !page.types.includes(t.id));
 
   return (
     <div className="content page">
@@ -83,17 +82,8 @@ export function PageView({ id }: { id: string }) {
       <dl className="props">
         <dt>Type</dt>
         <dd>
-          {page.types.map((t) => (
-            <span key={t} className="pill type">
-              {typeName(t)}{' '}
-              <button className="linkbtn" aria-label={`Remove type ${typeName(t)}`} onClick={() => save({ types: page.types.filter((x) => x !== t) })}>×</button>
-            </span>
-          ))}
-          <select aria-label="Add a type" value="" onChange={(e) => e.target.value && save({ types: [...page.types, e.target.value] })}
-            style={{ border: 0, background: 'none', color: 'var(--faint)', cursor: 'pointer' }}>
-            <option value="">{page.types.length ? '+' : 'No type'}</option>
-            {otherTypes.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-          </select>
+          <TagPicker label="Type" emptyText="No type" multiple value={page.types} set={(v) => save({ types: Array.isArray(v) ? v : [] })}
+            options={boot.types.map((t) => ({ id: t.id, name: t.name, tone: 'type' }))} />
         </dd>
         {isEpic && (
           <>

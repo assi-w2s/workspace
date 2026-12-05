@@ -38,6 +38,7 @@ export const api = {
   trash: (id: string) => call<void>('DELETE', `/api/pages/${id}`),
   restore: (id: string) => call<Page>('POST', `/api/pages/${id}/restore`),
   trashList: () => call<Page[]>('GET', '/api/trash'),
+  orderSections: (ids: string[]) => call<Page[]>('PUT', '/api/sections/order', ids),
   search: (q: string) => call<Page[]>('GET', `/api/search?q=${encodeURIComponent(q)}`),
   branches: (id: string) => call<{ name: string | null; branches: BranchLink[] }>('GET', `/api/pages/${id}/branches`),
   saveProperty: (p: Property) => call<Property>('PUT', `/api/properties/${p.id}`, p),

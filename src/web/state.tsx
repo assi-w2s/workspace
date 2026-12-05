@@ -73,10 +73,17 @@ export function WsProvider({ boot: initial, children }: { boot: Bootstrap; child
   useEffect(() => {
     const onPop = () => {
       const id = idFromPath();
-      if (id) {
-        setCurrent(id);
-        setTabs((t) => (t.includes(id) ? t : [...t, id]));
-      }
+      if (!id) return;
+      // Back and forward stay in the current tab, as in a browser.
+      setTabs((t) => {
+        if (t.includes(id)) return t;
+        const i = t.indexOf(currentRef.current);
+        if (i < 0) return [...t, id];
+        const next = [...t];
+        next[i] = id;
+        return next;
+      });
+      setCurrent(id);
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);

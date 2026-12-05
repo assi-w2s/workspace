@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Reac
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { DotsSixVertical, SlidersHorizontal } from '@phosphor-icons/react';
+import { DotsSixVertical, FileText, Plus, SlidersHorizontal } from '@phosphor-icons/react';
 import type { Page, PropertyValue, View, ViewColumn } from '../../core/model.ts';
 import { visibleId } from '../../core/git.ts';
 import { groupRows } from '../../core/views.ts';
@@ -41,6 +41,7 @@ export function ViewTable({ view: saved, heading, showDone = false, adhoc = fals
   const { boot, props, reload } = useWs();
   const { rows, setRows, error } = useRows(saved.id, showDone, JSON.stringify([saved.filter, saved.sort, saved.hideDone]), adhoc ? saved : undefined);
   const [settings, setSettings] = useState(false);
+  const settingsBtn = useRef<HTMLButtonElement>(null);
   const [widths, setWidths] = useState<Record<string, number>>({});
   const [failed, setFailed] = useState<string | null>(null);
   const view = saved;
@@ -124,11 +125,11 @@ export function ViewTable({ view: saved, heading, showDone = false, adhoc = fals
     <section className="view" aria-label={view.name}>
       <div className="viewhead">
         {heading ?? <h2>{view.name}</h2>}
-        {!adhoc && <button className="icon quiet" aria-label={`View settings for ${view.name}`} aria-expanded={settings} onClick={() => setSettings((s) => !s)}>
+        {!adhoc && <button ref={settingsBtn} className="icon quiet" aria-label={`View settings for ${view.name}`} aria-expanded={settings} onClick={() => setSettings((s) => !s)}>
           <SlidersHorizontal size={14} />
         </button>}
       </div>
-      {settings && <ViewSettings view={view} onClose={() => setSettings(false)} />}
+      {settings && <ViewSettings view={view} anchor={settingsBtn} onClose={() => setSettings(false)} />}
       {error && <p className="error">Couldn't load this view: {error}</p>}
       {failed && <p className="error" role="alert">{failed} <button className="linkbtn" onClick={() => setFailed(null)}>Dismiss</button></p>}
       <div className="frame">
@@ -226,14 +227,25 @@ function EditableCell({ page: fromServer, propId, onError }: { page: Page; propI
     } catch (e) {
       onError((e as Error).message);
     }
-    if (prop.kind !== 'select' || !prop.multiple) setEditing(false);
     announceChange();
   };
+  // A checkbox ticks in one click, no edit step.
+  if (prop.kind === 'checkbox') {
+    return <input type="checkbox" className="check" aria-label={prop.name} checked={page.props[propId] === true} onChange={(e) => set(e.target.checked || null)} />;
+  }
   if (editing) {
     return (
-      <span className="cell-edit" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setTimeout(() => setEditing(false), 160); }}
-        onKeyDown={(e) => e.key === 'Escape' && setEditing(false)}>
-        <PropertyEditor prop={prop} page={page} set={set} autoFocus />
+      <span className="cell-edit" onKeyDown={(e) => e.key === 'Escape' && setEditing(false)}>
+        <PropertyEditor prop={prop} page={page} set={set} autoFocus onDone={() => setEditing(false)} />
+      </span>
+    );
+  }
+  // Linked Pages are links themselves, so editing gets its own small button.
+  if (prop.kind === 'relation') {
+    return (
+      <span className="cell rel">
+        <Value prop={prop} value={page.props[propId] ?? null} page={page} />
+        <button className="icon quiet cell-add" aria-label={`Edit ${prop.name}`} onClick={() => setEditing(true)}><Plus size={12} /></button>
       </span>
     );
   }
@@ -257,12 +269,15 @@ function NewRow({ view, adhoc, span, extra }: { view: View; adhoc: boolean; span
     <tr className="newrow">
       <td colSpan={span}>
         {draft === null ? (
-          <button onClick={() => setDraft('')}>+ New</button>
+          <button onClick={() => setDraft('')}><Plus size={13} aria-hidden="true" /> New</button>
         ) : (
-          <input autoFocus aria-label={`New page in ${view.name}`} placeholder="Title, then Enter" value={draft}
-            onChange={(e) => setDraft(e.target.value)} onBlur={add}
-            onKeyDown={(e) => { if (e.key === 'Enter') add(); if (e.key === 'Escape') setDraft(null); }}
-            style={{ border: 0, background: 'none', outline: 'none', width: '100%' }} />
+          <span className="newrow-edit">
+            <FileText size={15} aria-hidden="true" />
+            <input autoFocus aria-label={`New page in ${view.name}`} placeholder="Type a title" value={draft}
+              onChange={(e) => setDraft(e.target.value)} onBlur={add}
+              onKeyDown={(e) => { if (e.key === 'Enter') add(); if (e.key === 'Escape') setDraft(null); }} />
+            <span className="newrow-hint" aria-hidden="true"><kbd>↵</kbd> add <kbd>esc</kbd> cancel</span>
+          </span>
         )}
       </td>
     </tr>

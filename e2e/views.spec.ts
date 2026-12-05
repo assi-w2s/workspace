@@ -4,7 +4,7 @@ const nav = (page: Page, name: string) => page.getByRole('navigation', { name: '
 const view = (page: Page, name: string) => page.getByRole('region', { name, exact: true });
 
 async function addRow(page: Page, viewName: string, title: string) {
-  await view(page, viewName).getByRole('button', { name: '+ New' }).last().click();
+  await view(page, viewName).getByRole('button', { name: 'New', exact: true }).last().click();
   await view(page, viewName).getByRole('textbox', { name: /New page/ }).fill(title);
   await view(page, viewName).getByRole('textbox', { name: /New page/ }).press('Enter');
   await expect(view(page, viewName).getByRole('button', { name: title, exact: true })).toBeVisible();
@@ -20,39 +20,43 @@ test('add a column of any kind, then edit cells in place, adding options and peo
   for (const [name, kind] of [['Area', 'Select (several)'], ['Owner', 'Person'], ['Reviewed', 'Checkbox'], ['Effort', 'Number']]) {
     await page.getByRole('button', { name: 'New column' }).click();
     await page.getByRole('textbox', { name: 'New column name' }).fill(name);
-    await page.getByRole('combobox', { name: 'New column kind' }).selectOption({ label: kind });
-    await page.getByRole('button', { name: 'Add', exact: true }).click();
+    await page.getByRole('button', { name: 'New column kind' }).click();
+    await page.getByRole('option', { name: kind, exact: true }).click();
+    await page.getByRole('button', { name: 'Add column' }).click();
     await expect(view(page, 'Manuals').getByRole('columnheader', { name, exact: true })).toBeVisible();
   }
-  await page.getByRole('button', { name: 'Done' }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Settings for Manuals' })).toHaveCount(0);
 
   const row = rowOf(page, 'Manuals', 'Litestream setup');
-  // A new Select option from the cell.
-  page.once('dialog', (d) => d.accept('Backup'));
+  // A new Select option, created from the cell's list.
   await row.getByRole('button', { name: 'Edit Area' }).click();
-  await row.getByRole('combobox', { name: 'Add Area' }).selectOption({ label: 'New…' });
+  await page.getByRole('combobox', { name: 'Area' }).fill('Backup');
+  await page.getByRole('option', { name: /Create/ }).click();
   await expect(row.getByText('Backup')).toBeVisible();
   await page.keyboard.press('Escape');
-  // Two people in one cell, both added on the spot.
+  // Two people in one cell, both added on the spot; the list stays open for the second.
+  await row.getByRole('button', { name: 'Edit Owner' }).click();
   for (const who of ['Dana', 'Noa']) {
-    page.once('dialog', (d) => d.accept(who));
-    await row.getByRole('button', { name: 'Edit Owner' }).click();
-    await row.getByRole('combobox', { name: 'Add Owner' }).selectOption({ label: 'New…' });
+    await page.getByRole('combobox', { name: 'Owner' }).fill(who);
+    await page.getByRole('combobox', { name: 'Owner' }).press('Enter');
     await expect(row.getByText(who)).toBeVisible();
   }
-  await expect(row.getByText('Dana, Noa')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(row.getByRole('button', { name: 'Edit Owner' })).toContainText('DanaNoa');
   // Number and checkbox.
   await row.getByRole('button', { name: 'Edit Effort' }).click();
   await row.getByRole('spinbutton', { name: 'Effort' }).fill('3');
   await row.getByRole('spinbutton', { name: 'Effort' }).press('Enter');
-  await expect(row.getByRole('cell', { name: '3', exact: true })).toBeVisible();
-  await row.getByRole('button', { name: 'Edit Reviewed' }).click();
+  await expect(row.getByRole('button', { name: 'Edit Effort' })).toHaveText('3');
   await row.getByRole('checkbox', { name: 'Reviewed' }).check();
-  await expect(row.getByLabel('Yes')).toBeVisible();
+  await expect(row.getByRole('checkbox', { name: 'Reviewed' })).toBeChecked();
 
   await page.reload();
-  await expect(rowOf(page, 'Manuals', 'Litestream setup').getByText('Dana, Noa')).toBeVisible();
+  await expect(rowOf(page, 'Manuals', 'Litestream setup').getByRole('button', { name: 'Edit Owner' })).toContainText('DanaNoa');
   await expect(rowOf(page, 'Manuals', 'Litestream setup').getByText('Backup')).toBeVisible();
+  await expect(rowOf(page, 'Manuals', 'Litestream setup').getByRole('checkbox', { name: 'Reviewed' })).toBeChecked();
+  await expect(rowOf(page, 'Manuals', 'Litestream setup').getByRole('button', { name: 'Edit Effort' })).toHaveText('3');
 });
 
 test('filter, sort, group, hide, reorder and resize columns; all kept after reload', async ({ page }) => {
@@ -60,30 +64,39 @@ test('filter, sort, group, hide, reorder and resize columns; all kept after relo
   await nav(page, 'Documentation').click();
   for (const t of ['Beta notes', 'Alpha notes', 'Gamma plan']) await addRow(page, 'Documents', t);
   await rowOf(page, 'Documents', 'Alpha notes').getByRole('button', { name: 'Edit Doc status' }).click();
-  await rowOf(page, 'Documents', 'Alpha notes').getByRole('combobox', { name: 'Doc status' }).selectOption({ label: 'Published' });
+  await page.getByRole('option', { name: 'Published' }).click();
 
   await page.getByRole('button', { name: 'View settings for Documents' }).click();
-  const s = page.getByRole('group', { name: 'Settings for Documents' });
+  const s = page.getByRole('dialog', { name: 'Settings for Documents' });
+  const choose = async (button: string, option: string) => {
+    await s.getByRole('button', { name: button }).first().click();
+    await page.getByRole('option', { name: option, exact: true }).click();
+  };
   // Filter: title contains "notes" (AND with the Type condition already there).
+  await s.getByRole('tab', { name: /Filter/ }).click();
   await s.getByRole('button', { name: 'Add condition' }).click();
-  const cond = s.getByRole('region', { name: 'Filter' }).locator('.row').nth(1);
+  const cond = s.locator('.vs-cond').nth(1);
   await cond.getByRole('textbox', { name: 'Value' }).fill('notes');
-  await cond.getByRole('textbox', { name: 'Value' }).blur();
+  await cond.getByRole('textbox', { name: 'Value' }).press('Enter');
   await expect(view(page, 'Documents').getByRole('button', { name: 'Gamma plan' })).toHaveCount(0);
   // Sort by title, ascending, first.
-  await s.getByRole('combobox', { name: 'Sort by' }).selectOption({ label: 'Title' });
-  await s.getByRole('combobox', { name: 'Sort direction' }).selectOption('asc');
+  await s.getByRole('tab', { name: /Sort/ }).click();
+  await choose('Sort by', 'Title');
+  await choose('Sort direction', 'Ascending');
   await expect(view(page, 'Documents').getByRole('row').nth(1)).toContainText('Alpha notes');
   // Hide Tags, move Created before Title.
-  await s.getByRole('checkbox', { name: 'Tags' }).uncheck();
+  await s.getByRole('tab', { name: /Columns/ }).click();
+  await s.getByRole('switch', { name: 'Show Tags' }).click();
   await expect(view(page, 'Documents').getByRole('columnheader', { name: 'Tags' })).toHaveCount(0);
   for (let i = 0; i < 4; i++) await s.getByRole('button', { name: 'Move Created left' }).click();
   await expect(view(page, 'Documents').getByRole('columnheader').first()).toHaveText('Created');
   // Group by Doc status.
-  await s.getByRole('combobox', { name: 'Group by' }).selectOption({ label: 'Doc status' });
+  await s.getByRole('tab', { name: /Group/ }).click();
+  await choose('Group by', 'Doc status');
   await expect(view(page, 'Documents').getByRole('row', { name: /Published 1/ })).toBeVisible();
   await expect(view(page, 'Documents').getByRole('row', { name: /No Doc status \d/ })).toBeVisible();
-  await s.getByRole('button', { name: 'Done' }).click();
+  await page.keyboard.press('Escape');
+  await expect(s).toHaveCount(0);
 
   // Resize Title by dragging its edge.
   const th = view(page, 'Documents').getByRole('columnheader', { name: 'Title' });
@@ -153,18 +166,21 @@ test('Types: create, rename, delete; never both Epic and Story; one Epic per Sto
   await addRow(page, 'Epics', 'Epic two');
   await addRow(page, 'Stories', 'Lonely story');
   await view(page, 'Stories').getByRole('button', { name: 'Lonely story', exact: true }).click();
-  await page.getByRole('combobox', { name: 'Add a type' }).selectOption({ label: 'Epic' });
+  await page.getByRole('button', { name: 'Type', exact: true }).click();
+  await page.getByRole('option', { name: 'Epic', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('both an Epic and a Story');
-  await page.getByRole('combobox', { name: 'Add a type' }).selectOption({ label: 'Meeting' });
-  await expect(page.getByText('Meeting ×')).toBeVisible();
+  await page.getByRole('option', { name: 'Meeting', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Type', exact: true })).toHaveText('StoryMeeting');
 
   await page.getByRole('button', { name: /empty/ }).click();
-  const epic = page.locator('dt', { hasText: /^Epic$/ }).locator('xpath=following-sibling::dd[1]');
+  await page.getByRole('button', { name: 'Link a page to Epic' }).click();
   for (const name of ['Epic one', 'Epic two']) {
-    await epic.getByRole('button', { name: /^(Empty|\+)$/ }).click();
-    await epic.getByRole('textbox').fill(name);
-    await epic.getByRole('button', { name: new RegExp(name) }).click();
+    await page.getByRole('combobox', { name: 'Find a page for Epic' }).fill(name);
+    await page.getByRole('option', { name: new RegExp(name) }).click();
   }
+  await page.keyboard.press('Escape');
+  const epic = page.locator('dt', { hasText: /^Epic$/ }).locator('xpath=following-sibling::dd[1]');
   await expect(epic.getByRole('button', { name: /Epic two/ })).toBeVisible();
   await expect(epic.getByRole('button', { name: /Epic one/ })).toHaveCount(0);
 });

@@ -6,7 +6,7 @@ const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart
 const daysFromNow = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
 
 async function addRow(page: Page, viewName: string, title: string) {
-  await view(page, viewName).getByRole('button', { name: '+ New' }).click();
+  await view(page, viewName).getByRole('button', { name: 'New', exact: true }).click();
   await view(page, viewName).getByRole('textbox', { name: /New page/ }).fill(title);
   await view(page, viewName).getByRole('textbox', { name: /New page/ }).press('Enter');
   await expect(view(page, viewName).getByRole('button', { name: title, exact: true })).toBeVisible();
@@ -41,7 +41,7 @@ test('Sprints: off until the first one; two weeks prefilled; no overlaps; Storie
   const row = view(page, 'Stories').getByRole('row').filter({ has: page.getByRole('button', { name: 'Sprint candidate', exact: true }) });
   await expect(row.getByText('Backlog')).toBeVisible();
   await row.getByRole('button', { name: 'Edit Sprint' }).click();
-  await row.getByRole('combobox', { name: 'Sprint' }).selectOption({ label: 'S1' });
+  await page.getByRole('option', { name: /^S1/ }).click();
   await expect(view(page, 'Stories').getByRole('button', { name: 'Sprint candidate', exact: true })).toHaveCount(0);
   await nav(page, 'Sprints').click();
   await expect(s1.getByRole('button', { name: 'Sprint candidate', exact: true })).toBeVisible();

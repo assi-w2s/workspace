@@ -1,7 +1,7 @@
 // The Database: one SQLite file (ADR 0002, 0003, 0004). Plain SQL, JSON columns.
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
-import type { Page, Person, Property, PropertyValue, Sprint, Type, View } from '../core/model.ts';
+import { BUILT_IN_SECTIONS, type Page, type Person, type Property, type PropertyValue, type Sprint, type Type, type View } from '../core/model.ts';
 import { rankAfterLast, rankBetween } from '../core/rank.ts';
 import { linkedPageIds, plainText } from '../core/links.ts';
 import { epicPoints, needsNumber, typesProblem } from '../core/points.ts';
@@ -266,6 +266,23 @@ export class Store {
     return (this.db.prepare('SELECT * FROM pages WHERE sidebar IS NOT NULL AND deleted_at IS NULL ORDER BY sidebar').all() as unknown as PageRow[]).map(toPage);
   }
 
+  /** Puts the sidebar in this order. Every Section must be listed once. */
+  orderSections(ids: string[]): void {
+    const now = this.sections().map((p) => p.id);
+    if (ids.length !== now.length || new Set(ids).size !== ids.length || !now.every((id) => ids.includes(id))) {
+      throw new Invalid('List every Section once to reorder them.');
+    }
+    const set = this.db.prepare('UPDATE pages SET sidebar = ? WHERE id = ?');
+    this.db.exec('BEGIN');
+    try {
+      ids.forEach((id, i) => set.run(i, id));
+      this.db.exec('COMMIT');
+    } catch (e) {
+      this.db.exec('ROLLBACK');
+      throw e;
+    }
+  }
+
   runView(viewId: string, showDone = false): Page[] {
     const all = this.allPages();
     const rows = runView(this.view(viewId), all, indexProperties(this.properties()), showDone);
@@ -342,6 +359,7 @@ export class Store {
 
   trashPage(id: string): void {
     this.page(id);
+    if (BUILT_IN_SECTIONS.includes(id)) throw new Invalid('The built-in Sections stay; only Sections you added can go to Trash.');
     this.db.prepare('UPDATE pages SET deleted_at = ? WHERE id = ?').run(this.stamp(), id);
   }
   restorePage(id: string): Page {

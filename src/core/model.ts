@@ -111,3 +111,6 @@ export interface Sprint {
 }
 
 export const PREFIX = 'WS';
+
+/** The Sections the app starts with. They can be renamed and reordered, not moved to Trash. */
+export const BUILT_IN_SECTIONS = ['sec-docs', 'sec-meetings', 'sec-manuals', 'sec-actions', 'sec-backlog', 'sec-sprints'];

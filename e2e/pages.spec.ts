@@ -8,7 +8,7 @@ const nav = (page: Page, name: string) => page.getByRole('navigation', { name: '
 const view = (page: Page, name: string) => page.getByRole('region', { name, exact: true });
 
 async function addRow(page: Page, viewName: string, title: string) {
-  await view(page, viewName).getByRole('button', { name: '+ New' }).click();
+  await view(page, viewName).getByRole('button', { name: 'New', exact: true }).click();
   await view(page, viewName).getByRole('textbox', { name: /New page/ }).fill(title);
   await view(page, viewName).getByRole('textbox', { name: /New page/ }).press('Enter');
   await expect(view(page, viewName).getByRole('button', { name: title, exact: true })).toBeVisible();
@@ -74,7 +74,7 @@ test('Sub-page: inserted with /Page, a Page with no Type, shown as a link that o
   await page.waitForTimeout(900);
   await link.click();
   await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue('Untitled');
-  await expect(page.getByRole('combobox', { name: 'Add a type' })).toContainText('No type');
+  await expect(page.getByRole('button', { name: 'Type', exact: true })).toHaveText('No type');
   await page.getByRole('textbox', { name: 'Title' }).fill('Child notes');
   await page.getByRole('textbox', { name: 'Title' }).press('Enter');
   await expect(page.getByRole('region', { name: 'Linked from' }).getByText('Parent doc')).toBeVisible();

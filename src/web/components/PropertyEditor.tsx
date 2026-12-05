@@ -1,120 +1,108 @@
-// Editing one Property value on a Page.
+// Editing one Property value on a Page. Choices open a floating list (search, tags, "Create …").
 import { useEffect, useRef, useState } from 'react';
-import { X } from '@phosphor-icons/react';
 import type { Page, Property, PropertyValue, SelectOption } from '../../core/model.ts';
 import { visibleId } from '../../core/git.ts';
+import { sprintLabel } from '../../core/sprints.ts';
 import { api } from '../api.ts';
 import { useWs } from '../state.tsx';
-import { PageLink, rememberTitle } from './Cell.tsx';
+import { formatDate, PageLink, rememberTitle, today } from './Cell.tsx';
+import { OptionList, Popover, Tag, type Opt } from './Menu.tsx';
 
 type Set = (v: PropertyValue) => void;
 const asList = (v: PropertyValue): string[] => (v === null || v === undefined ? [] : Array.isArray(v) ? v : [String(v)]);
-const NEW = '__new__';
 const plain = { border: 0, background: 'none', padding: '2px 0', outline: 'none', width: '100%' } as const;
 
-function TextInput({ value, set, type = 'text', label, autoFocus }: { value: PropertyValue; set: Set; type?: string; label: string; autoFocus?: boolean }) {
+function TextInput({ value, set, type = 'text', label, autoFocus, onDone }: { value: PropertyValue; set: Set; type?: string; label: string; autoFocus?: boolean; onDone?: () => void }) {
   const [v, setV] = useState(value === null || value === undefined ? '' : String(value));
   useEffect(() => setV(value === null || value === undefined ? '' : String(value)), [value]);
   const commit = () => {
     const out = type === 'number' ? (v.trim() === '' ? null : Number(v)) : v.trim() || null;
     if (out !== value && !(type === 'number' && Number.isNaN(out))) set(out);
+    onDone?.();
   };
   return (
-    <input aria-label={label} type={type} value={v} placeholder="Empty" style={plain} autoFocus={autoFocus}
-      onChange={(e) => setV(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
+    <input className="prop-input" aria-label={label} type={type} value={v} placeholder="Empty" style={type === 'date' ? { ...plain, width: 'auto' } : plain} autoFocus={autoFocus}
+      onChange={(e) => setV(e.target.value)} onBlur={commit}
+      onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') { setV(value === null || value === undefined ? '' : String(value)); onDone?.(); } }} />
   );
 }
 
-/** Choose from a list; several when `multiple`. "New…" adds an option. */
-function Picker({ label, options, value, multiple, set, onNew, pillClass, autoFocus }: {
-  label: string; options: { id: string; name: string }[]; value: PropertyValue; multiple?: boolean; set: Set;
-  onNew?: (name: string) => Promise<string>; pillClass?: (id: string) => string; autoFocus?: boolean;
+/**
+ * Shows the chosen tags; a click opens the list. One choice closes it; with `multiple` it stays
+ * open so several can be picked. `onCreate` adds a new option from what was typed.
+ */
+export function TagPicker({ label, options, value, multiple, set, onCreate, autoFocus, onDone, emptyText = 'Empty' }: {
+  label: string; options: Opt[]; value: PropertyValue; multiple?: boolean; set: Set;
+  onCreate?: (name: string) => Promise<string>; autoFocus?: boolean; onDone?: () => void; emptyText?: string;
 }) {
-  const sel = useRef<HTMLSelectElement>(null);
-  useEffect(() => {
-    if (!autoFocus || !sel.current) return;
-    sel.current.focus();
-    try { sel.current.showPicker(); } catch { /* opens on the next click instead */ }
-  }, [autoFocus]);
+  const [open, setOpen] = useState(!!autoFocus);
+  const ref = useRef<HTMLButtonElement>(null);
   const chosen = asList(value);
-  const name = (id: string) => options.find((o) => o.id === id)?.name ?? id;
-  const pick = async (id: string) => {
-    if (id === NEW) {
-      const n = window.prompt(`New ${label.toLowerCase()} option`)?.trim();
-      if (!n || !onNew) return;
-      id = await onNew(n);
+  const close = () => { setOpen(false); onDone?.(); };
+  const pick = (id: string) => {
+    if (!multiple) {
+      set(chosen[0] === id ? null : id);
+      close();
+      ref.current?.focus();
+    } else {
+      set(chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id]);
     }
-    if (!id) return set(null);
-    set(multiple ? [...chosen.filter((x) => x !== id), id] : id);
   };
-  if (!multiple) {
-    return (
-      <select ref={sel} aria-label={label} value={chosen[0] ?? ''} onChange={(e) => pick(e.target.value)} style={{ ...plain, width: 'auto', cursor: 'pointer' }}>
-        <option value="">Empty</option>
-        {options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-        {onNew && <option value={NEW}>New option…</option>}
-      </select>
-    );
-  }
-  const rest = options.filter((o) => !chosen.includes(o.id));
+  const shownTags = chosen.map((id) => options.find((o) => o.id === id) ?? { id, name: id });
   return (
-    <span className="pills" style={{ alignItems: 'center' }}>
-      {chosen.map((id) => (
-        <span key={id} className={`pill ${pillClass?.(id) ?? ''}`}>
-          {name(id)}{' '}
-          <button className="linkbtn" aria-label={`Remove ${name(id)}`} onClick={() => set(chosen.filter((x) => x !== id))}><X size={10} /></button>
-        </span>
-      ))}
-      <select ref={sel} aria-label={`Add ${label}`} value="" onChange={(e) => pick(e.target.value)} style={{ ...plain, width: 'auto', color: 'var(--faint)', cursor: 'pointer' }}>
-        <option value="">{chosen.length ? '+' : 'Empty'}</option>
-        {rest.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-        {onNew && <option value={NEW}>New…</option>}
-      </select>
-    </span>
+    <>
+      <button ref={ref} type="button" className="prop-trigger" aria-label={label} aria-haspopup="listbox" aria-expanded={open} onClick={() => (open ? close() : setOpen(true))}>
+        {shownTags.length ? <span className="pills">{shownTags.map((o) => <Tag key={o.id} opt={o} />)}</span> : <span className="faint">{emptyText}</span>}
+      </button>
+      {open && (
+        <Popover anchor={ref} label={label} width={280} onClose={close}>
+          <OptionList label={label} options={options} selected={chosen} multiple={multiple}
+            onPick={pick} onRemove={(id) => set(chosen.filter((x) => x !== id))}
+            onCreate={onCreate && (async (name) => pick(await onCreate(name)))}
+            footer={!multiple && chosen.length ? <button className="linkbtn" onClick={() => { set(null); close(); }}>Clear</button> : undefined} />
+        </Popover>
+      )}
+    </>
   );
 }
 
 /** Link other Pages: search by title or WS id. */
-function RelationPicker({ label, value, set, self, autoFocus }: { label: string; value: PropertyValue; set: Set; self: string; autoFocus?: boolean }) {
+function RelationPicker({ label, value, set, self, autoFocus, onDone }: { label: string; value: PropertyValue; set: Set; self: string; autoFocus?: boolean; onDone?: () => void }) {
   const ids = asList(value);
-  const [q, setQ] = useState<string | null>(autoFocus ? '' : null);
+  const [open, setOpen] = useState(!!autoFocus);
+  const [q, setQ] = useState('');
   const [hits, setHits] = useState<Page[]>([]);
+  const ref = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (q === null) return;
-    const t = setTimeout(() => api.search(q).then((r) => setHits(r.filter((p) => p.id !== self && !ids.includes(p.id)).slice(0, 8))), 80);
+    if (!open) return;
+    const t = setTimeout(() => api.search(q).then((r) => setHits(r.filter((p) => p.id !== self).slice(0, 10))), 80);
     return () => clearTimeout(t);
-  }, [q]);
+  }, [q, open]);
+  const close = () => { setOpen(false); onDone?.(); };
   return (
-    <span className="pills" style={{ alignItems: 'center', position: 'relative' }}>
+    <span className="pills" style={{ alignItems: 'center' }}>
       {ids.map((id) => (
-        <span key={id} className="chip"><PageLink id={id} /><button className="linkbtn" aria-label="Remove link" onClick={() => set(ids.filter((x) => x !== id))}><X size={10} /></button></span>
+        <span key={id} className="chip"><PageLink id={id} /><button className="tag-x" aria-label="Remove link" onClick={() => set(ids.filter((x) => x !== id))}>×</button></span>
       ))}
-      {q === null ? (
-        <button className="linkbtn" onClick={() => setQ('')}>{ids.length ? '+' : 'Empty'}</button>
-      ) : (
-        <span style={{ position: 'relative' }}>
-          <input autoFocus aria-label={`Link a page to ${label}`} placeholder="Find a page" value={q} style={{ ...plain, width: 200 }}
-            onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setQ(null)} onBlur={() => setTimeout(() => setQ(null), 150)} />
-          {hits.length > 0 && (
-            <span className="dialog" style={{ position: 'absolute', top: 28, left: 0, zIndex: 20, display: 'block', width: 320 }}>
-              <ul>
-                {hits.map((p) => (
-                  <li key={p.id}>
-                    <button onMouseDown={(e) => { e.preventDefault(); rememberTitle(p); set([...ids, p.id]); setQ(null); }}>
-                      {p.number !== null && <span className="dim">{visibleId(p.number)}</span>}{p.title || 'Untitled'}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </span>
-          )}
-        </span>
+      <button ref={ref} type="button" className="prop-trigger add" aria-label={`Link a page to ${label}`} aria-haspopup="listbox" aria-expanded={open} onClick={() => (open ? close() : setOpen(true))}>
+        <span className="faint">{ids.length ? '+' : 'Empty'}</span>
+      </button>
+      {open && (
+        <Popover anchor={ref} label={`Link a page to ${label}`} width={340} onClose={close}>
+          <OptionList label={`Find a page for ${label}`} placeholder="Find a page by title or id" onQuery={setQ} selected={ids} multiple
+            options={hits.map((p) => ({ id: p.id, name: p.title || 'Untitled', hint: p.number !== null ? visibleId(p.number) : undefined, tone: 'plain' }))}
+            onPick={(id) => {
+              const p = hits.find((h) => h.id === id);
+              if (p) rememberTitle(p);
+              set(ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]);
+            }} />
+        </Popover>
       )}
     </span>
   );
 }
 
-export function PropertyEditor({ prop, page, set, autoFocus }: { prop: Property; page: Page; set: Set; autoFocus?: boolean }) {
+export function PropertyEditor({ prop, page, set, autoFocus, onDone }: { prop: Property; page: Page; set: Set; autoFocus?: boolean; onDone?: () => void }) {
   const af = autoFocus;
   const { boot, reload } = useWs();
   const value = page.props[prop.id] ?? null;
@@ -124,24 +112,27 @@ export function PropertyEditor({ prop, page, set, autoFocus }: { prop: Property;
     await reload();
     return opt.id;
   };
+  const common = { label: prop.name, value, set, autoFocus: af, onDone };
   switch (prop.kind) {
-    case 'text': return <TextInput label={prop.name} value={value} set={set} autoFocus={af} />;
-    case 'url': return <TextInput label={prop.name} value={value} set={set} type="url" autoFocus={af} />;
-    case 'number': return <TextInput label={prop.name} value={value} set={set} type="number" autoFocus={af} />;
-    case 'date': return <TextInput label={prop.name} value={value} set={set} type="date" autoFocus={af} />;
-    case 'checkbox': return <input type="checkbox" aria-label={prop.name} checked={value === true} autoFocus={af} onChange={(e) => set(e.target.checked || null)} />;
+    case 'text': return <TextInput {...common} />;
+    case 'url': return <TextInput {...common} type="url" />;
+    case 'number': return <TextInput {...common} type="number" />;
+    case 'date': return <TextInput {...common} type="date" />;
+    case 'checkbox':
+      return <input type="checkbox" className="check" aria-label={prop.name} checked={value === true} autoFocus={af}
+        onChange={(e) => { set(e.target.checked || null); onDone?.(); }} onBlur={onDone} />;
     case 'status':
-      return <Picker label={prop.name} options={prop.options ?? []} value={value} set={set} onNew={addOption} autoFocus={af} />;
+      return <TagPicker {...common} options={(prop.options ?? []).map((o) => ({ id: o.id, name: o.name, tone: o.group }))} onCreate={addOption} />;
     case 'select':
-      return <Picker label={prop.name} options={prop.options ?? []} value={value} multiple={prop.multiple} set={set} onNew={addOption} autoFocus={af} />;
+      return <TagPicker {...common} options={prop.options ?? []} multiple={prop.multiple} onCreate={addOption} />;
     case 'person':
-      return (
-        <Picker label={prop.name} options={boot.people} value={value} multiple set={set} autoFocus={af}
-          onNew={async (name) => { const p = await api.addPerson(name); await reload(); return p.id; }} />
-      );
+      return <TagPicker {...common} options={boot.people} multiple onCreate={async (name) => { const p = await api.addPerson(name); await reload(); return p.id; }} />;
     case 'sprint':
-      return <Picker label={prop.name} options={boot.sprints} value={value} set={set} autoFocus={af} />;
+      return (
+        <TagPicker {...common} emptyText={boot.sprints.length ? 'Backlog' : 'Empty'}
+          options={boot.sprints.map((s) => ({ id: s.id, name: s.name, tone: 'plain', hint: `${sprintLabel(s.id, boot.sprints, today()).replace(/^.*\((.*)\)$/, '$1')} · ${formatDate(s.startsOn)} – ${formatDate(s.endsOn)}` }))} />
+      );
     case 'relation':
-      return <RelationPicker label={prop.name} value={value} set={set} self={page.id} autoFocus={af} />;
+      return <RelationPicker label={prop.name} value={value} set={set} self={page.id} autoFocus={af} onDone={onDone} />;
   }
 }

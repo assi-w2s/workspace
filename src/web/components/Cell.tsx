@@ -6,6 +6,7 @@ import { visibleId } from '../../core/git.ts';
 import { statusGroupOf } from '../../core/views.ts';
 import { sprintLabel } from '../../core/sprints.ts';
 import { useWs } from '../state.tsx';
+import { Tag } from './Menu.tsx';
 
 export const today = () => {
   const d = new Date();
@@ -33,7 +34,7 @@ export function Value({ prop, value, page }: { prop: Property; value: PropertyVa
     case 'select':
       return (
         <span className="pills">
-          {list(value).map((id) => <span key={id} className="pill">{prop.options?.find((o) => o.id === id)?.name ?? id}</span>)}
+          {list(value).map((id) => <Tag key={id} opt={{ id, name: prop.options?.find((o) => o.id === id)?.name ?? id }} />)}
         </span>
       );
     case 'date': {
@@ -41,7 +42,7 @@ export function Value({ prop, value, page }: { prop: Property; value: PropertyVa
       return <span className={late ? 'late' : undefined} style={{ whiteSpace: 'nowrap' }}>{formatDate(String(value))}</span>;
     }
     case 'person':
-      return <span>{list(value).map((id) => boot.people.find((p) => p.id === id)?.name ?? '?').join(', ')}</span>;
+      return <span className="pills">{list(value).map((id) => <Tag key={id} opt={{ id, name: boot.people.find((p) => p.id === id)?.name ?? '?' }} />)}</span>;
     case 'checkbox':
       return <span aria-label={value ? 'Yes' : 'No'}>{value ? '✓' : ''}</span>;
     case 'url':

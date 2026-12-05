@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Invalid, Store } from './store.ts';
+import { BUILT_IN_SECTIONS } from '../core/model.ts';
 
 const fresh = (now?: () => Date) => new Store(':memory:', { now });
 
@@ -162,4 +163,25 @@ test('a new Section goes to the bottom of the sidebar; trashing it takes it out'
   assert.equal(p.sidebar, 6);
   s.trashPage(p.id);
   assert.equal(s.sections().length, 6);
+});
+
+test('the built-in Sections cannot go to Trash; new ones can', () => {
+  const s = fresh();
+  assert.deepEqual(BUILT_IN_SECTIONS, s.sections().map((p) => p.id));
+  assert.throws(() => s.trashPage('sec-backlog'), Invalid);
+  assert.equal(s.sections().length, 6);
+  const mine = s.createPage({ title: 'Reading list', section: true });
+  s.trashPage(mine.id);
+  assert.equal(s.sections().length, 6);
+});
+
+test('Sections can be put in any order, and new ones go to the bottom', () => {
+  const s = fresh();
+  const ids = s.sections().map((p) => p.id);
+  const order = [ids[4], ...ids.filter((id) => id !== ids[4])];
+  s.orderSections(order);
+  assert.deepEqual(s.sections().map((p) => p.id), order);
+  const mine = s.createPage({ title: 'Reading list', section: true });
+  assert.equal(s.sections().at(-1)!.id, mine.id);
+  assert.throws(() => s.orderSections([ids[0]]), Invalid, 'every Section must be listed');
 });

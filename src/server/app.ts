@@ -39,6 +39,10 @@ export function createApp(store: Store, opts: { branches?: BranchReader } = {}):
   });
   app.get('/api/sprints/ended', (c) => c.json(store.endedSprints(c.req.query('today') ?? new Date().toISOString().slice(0, 10))));
   app.get('/api/search', (c) => c.json(store.search(c.req.query('q') ?? '')));
+  app.put('/api/sections/order', async (c) => {
+    store.orderSections(await c.req.json<string[]>());
+    return c.json(store.sections());
+  });
   app.get('/api/trash', (c) => c.json(store.trash()));
 
   app.get('/api/pages/:id', (c) => {

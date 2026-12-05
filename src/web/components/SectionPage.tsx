@@ -1,6 +1,6 @@
 // A Section: a Page in the sidebar whose body holds Views as blocks, with text around them.
 import { useEffect, useMemo, useState } from 'react';
-import type { Page, View } from '../../core/model.ts';
+import { BUILT_IN_SECTIONS, type Page, type View } from '../../core/model.ts';
 import { api } from '../api.ts';
 import { useWs } from '../state.tsx';
 import { Editor, SectionContext } from './Editor.tsx';
@@ -75,14 +75,14 @@ export function SectionPage({ section }: { section: Page }) {
           <Editor key={section.id} pageId={section.id} initial={body} section onSave={(b) => api.update(section.id, { body: b })} />
         )}
       </SectionContext.Provider>
-      <div className="row">
+      {!BUILT_IN_SECTIONS.includes(section.id) && <div className="row">
         <button className="btn" onClick={async () => {
           if (!window.confirm(`Move the ${section.title} Section to Trash? Its Pages stay in the Database.`)) return;
           await api.trash(section.id);
           close(section.id);
           await reload();
         }}>Move Section to Trash</button>
-      </div>
+      </div>}
     </div>
   );
 }

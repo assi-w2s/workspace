@@ -21,7 +21,7 @@ A **Page** placed inside another Page's body, where it shows as a clickable link
 _Avoid_: Child, nested page
 
 **Section**:
-A Page in the sidebar whose body holds one or more **Views**, gathering Pages for one purpose: Documentation, Meetings, Manuals, Action items, Backlog, Sprints. A Section never shows as a row in a View.
+A Page in the sidebar whose body holds one or more **Views**, gathering Pages for one purpose: Documentation, Meetings, Manuals, Action items, Backlog, Sprints. A Section never shows as a row in a View. The six the app starts with are built in: they can be renamed and reordered but not moved to Trash; Sections the owner adds can be.
 _Avoid_: Area, space, workspace
 
 **Database**:

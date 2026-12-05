@@ -4,7 +4,7 @@ const section = (page: Page, name: string) => page.getByRole('navigation', { nam
 const view = (page: Page, name: string) => page.getByRole('region', { name, exact: true });
 
 async function addRow(page: Page, viewName: string, title: string) {
-  await view(page, viewName).getByRole('button', { name: '+ New' }).click();
+  await view(page, viewName).getByRole('button', { name: 'New', exact: true }).click();
   await view(page, viewName).getByRole('textbox').fill(title);
   await view(page, viewName).getByRole('textbox').press('Enter');
   await expect(view(page, viewName).getByRole('button', { name: title, exact: true })).toBeVisible();
@@ -23,10 +23,11 @@ test('Eisenhower: five Views; a row added in a quadrant gets its priority; done 
   for (const n of names) await expect(view(page, n)).toBeVisible();
   await addRow(page, 'Important & urgent', 'Send the R2 keys');
   await view(page, 'Important & urgent').getByRole('button', { name: 'Send the R2 keys' }).click();
-  await expect(page.getByRole('combobox', { name: 'Eisenhower priority' })).toHaveValue('iu');
+  await expect(page.getByRole('button', { name: 'Eisenhower priority' })).toHaveText('Important & urgent');
   await page.getByRole('button', { name: /empty/ }).click();
-  await page.getByRole('combobox', { name: 'Status', exact: true }).selectOption({ label: 'Done' });
-  await expect(page.getByRole('combobox', { name: 'Status', exact: true })).toHaveValue('done');
+  await page.getByRole('button', { name: 'Status', exact: true }).click();
+  await page.getByRole('option', { name: 'Done' }).click();
+  await expect(page.getByRole('button', { name: 'Status', exact: true })).toHaveText('Done');
   await section(page, 'Action items').click();
   await expect(view(page, 'Important & urgent').getByRole('button', { name: 'Send the R2 keys' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Show done' }).click();
@@ -46,9 +47,10 @@ test('a Story: WS id, properties at the top, body with an @ link, "Linked from",
   await page.getByRole('spinbutton', { name: 'Points' }).fill('5');
   await page.getByRole('spinbutton', { name: 'Points' }).press('Enter');
   const epicRow = page.locator('dt', { hasText: /^Epic$/ }).locator('xpath=following-sibling::dd[1]');
-  await epicRow.getByRole('button', { name: 'Empty' }).click();
-  await epicRow.getByRole('textbox').fill('Recipes');
-  await epicRow.getByRole('button', { name: /Recipes/ }).click();
+  await epicRow.getByRole('button', { name: 'Link a page to Epic' }).click();
+  await page.getByRole('combobox', { name: 'Find a page for Epic' }).fill('Recipes');
+  await page.getByRole('option', { name: /Recipes/ }).click();
+  await page.keyboard.press('Escape');
   await expect(epicRow.getByRole('button', { name: /WS-\d+ Recipes/ })).toBeVisible();
 
   // A Meeting whose body links the Story.
