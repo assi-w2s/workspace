@@ -61,6 +61,15 @@ ${Object.entries(env).map(([k, v]) => `    <key>${k}</key><string>${xml(v)}</str
 `;
 }
 
+const sleep = (ms: number) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+/** Stops a service and waits until launchd has let it go. */
+function stop(l: string): void {
+  if (!loaded(l)) return;
+  try { launchctl('bootout', `${domain}/${l}`); } catch { /* already going */ }
+  for (let i = 0; i < 40 && loaded(l); i++) sleep(250);
+}
+
 function install() {
   if (!args.includes('--no-build')) execFileSync('npm', ['run', 'build'], { cwd: repo, stdio: 'inherit' });
   mkdirSync(dirname(plist), { recursive: true });
@@ -75,8 +84,11 @@ function install() {
   <key>StartCalendarInterval</key>
   <dict><key>Hour</key><integer>2</integer><key>Minute</key><integer>30</integer></dict>`));
   for (const [l, file] of [[label, plist], [exportLabel, exportPlist]]) {
-    if (loaded(l)) launchctl('bootout', `${domain}/${l}`);
-    launchctl('bootstrap', domain, file);
+    stop(l);
+    // launchd can refuse a bootstrap for a moment after a bootout ("Input/output error"): try again briefly.
+    for (let i = 0; ; i++) {
+      try { launchctl('bootstrap', domain, file); break; } catch (e) { if (i >= 20) throw e; sleep(250); }
+    }
   }
   console.log(`Installed ${label}. Workspace starts at login: http://127.0.0.1:${port}`);
   console.log(`Data: ${db}\nLog:  ${join(logDir, `${label}.log`)}`);
@@ -85,7 +97,7 @@ function install() {
 
 function uninstall() {
   for (const [l, file] of [[label, plist], [exportLabel, exportPlist]]) {
-    if (loaded(l)) launchctl('bootout', `${domain}/${l}`);
+    stop(l);
     if (existsSync(file)) rmSync(file);
   }
   console.log(`Removed ${label}. Your data is untouched.`);
