@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workspace build verdict</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a decision memo for one reader, conclusion first
+   IDEA a newspaper leader page that weighs options and gives a verdict
+   PICTURE the coverage matrix: each MVP requirement against each candidate, dots filled by fit
+   COLOUR white ground, ink #121212, red #e3120b for the verdict, slate #2e6f8e for marks, pale panels #e3ecf0
+   TYPE Source Serif 4 600 display + Inter
+   LAYOUT title and verdict across the top, matrix full width beneath; then effort, cost, stack, agents, decisions */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#e9eef1);--mute:light-dark(#5b6168,#9aa6ad);--red:light-dark(#e3120b,#ff5a4f);--sl:light-dark(#2e6f8e,#7cc0de);--pan:light-dark(#e3ecf0,#18252c);--rule:light-dark(#cfd6da,#2c3a42)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2{font-family:"Source Serif 4",Georgia,serif;font-weight:600;letter-spacing:-.02em;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.6vw,50px);max-width:20ch}
+h2{font-size:clamp(24px,2.6vw,30px);margin-bottom:14px;max-width:34ch}
+.tab{display:inline-block;background:var(--red);color:#fff;font-weight:600;font-size:14px;padding:3px 10px;margin-bottom:16px}
+.lead{font-size:18px;max-width:68ch;margin:16px 0 0}
+.lead b{color:var(--red)}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0;max-width:80ch}
+.chg{background:var(--pan);padding:14px 18px;margin-top:18px;max-width:80ch;font-size:15px}
+.chg ul{margin:6px 0 0}
+section{border-top:1px solid var(--rule)}
+.top{border-top:6px solid var(--ink)}
+p{max-width:70ch}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{padding:9px 10px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+th{font-weight:600;font-size:14px}
+.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mx td,.mx th{text-align:center;white-space:nowrap}
+.mx td:first-child,.mx th:first-child{text-align:left;white-space:normal;min-width:15em}
+.mx .us{background:var(--pan)}
+.mx tfoot td{font-weight:600;border-bottom:0}
+.d{display:inline-block;width:16px;height:16px;border-radius:50%;border:2px solid var(--sl);vertical-align:middle}
+.d.f{background:var(--sl)}
+.d.h{background:linear-gradient(90deg,var(--sl) 50%,transparent 50%)}
+.why{display:block;font-size:13px;color:var(--mute);white-space:normal;max-width:16em;margin:2px auto 0}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin-top:12px}
+.key span{display:flex;gap:6px;align-items:center}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:28px 40px}
+.route{padding:16px 0;border-bottom:1px solid var(--rule)}
+.route h3{margin:0 0 4px;font-size:17px}
+.route.win h3{color:var(--red)}
+.bar{display:grid;grid-template-columns:5.5em minmax(0,1fr) 6.5em;gap:8px;align-items:center;font-size:14px;margin-top:6px}
+.bar i{display:block;height:14px;background:var(--sl)}
+.bar i.u{background:var(--ink)}
+.bar b{font-weight:500;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.route p{font-size:15px;margin:8px 0 0;color:var(--mute)}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:2px;margin:4px 0 20px}
+.big div{background:var(--pan);padding:14px 16px}
+.big b{display:block;font-family:"Source Serif 4",Georgia,serif;font-size:clamp(26px,3vw,34px);line-height:1.1;white-space:nowrap}
+.big small{display:block;font-size:14px;color:var(--mute);margin-top:4px}
+.big .r b{color:var(--red)}
+pre{background:var(--pan);padding:14px 16px;font-size:13.5px;line-height:1.5;margin:10px 0 0}
+code{font-size:.92em;overflow-wrap:anywhere}
+ul,ol{padding-left:1.2em;max-width:72ch}
+li{margin:5px 0}
+.dec td:first-child{font-weight:600;width:20%}
+.dec td:last-child{width:36%}
+.rec{color:var(--red);font-weight:600}
+a{color:var(--sl)}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;text-align:right}.stack td::before{content:attr(data-l);font-weight:600;text-align:left}.why{display:none}.mx td:first-child{min-width:10em}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+<span class="tab">Verdict, revised</span>
+<h1>Still build it on open-source parts, now with a simpler core</h1>
+<p class="lead">Dropping "data as Git files" removes the strongest argument against forking, but not the main one: no open tool has your one-store model with sprints, epics and an id prefix in it. <b>Recommended: our own app over one SQLite database, backed up continuously to a storage bucket you own.</b> MVP: about 12–16 of your hours and 40–70 agent hours. Development cost about $250–850 at API prices, or roughly $0 extra if a Claude Max plan already covers it. Running cost: under $1 a month.</p>
+<div class="chg"><b>What changed since the first version (same day)</b>
+<ul>
+<li><b>Storage:</b> Git-diffable files are no longer a requirement, only a cloud backup. SQLite becomes the source of truth; the Markdown file store, file watcher, index rebuild and auto-commit go away. That's about 10–15% less work and one less risk (editor ↔ Markdown round-trips).</li>
+<li><b>Agents:</b> the planner / builder / judge loop is gone. What stays is the part that lets agents act on their own: written goals and decisions they read first (see "Agents").</li>
+<li><b>Forking got cheaper</b> (no storage rewrite), but it's still about twice the build, in Flutter and Rust.</li>
+<li><b>New:</b> a cost estimate.</li>
+</ul></div>
+<p class="note">Claude's evaluation, 2026-12-04, for the MVP note and HANDOFF.md (both in <code>~/Projects/workspace/docs/</code>). Fit is read from each project's docs, licence and repo activity; nothing was installed or run. Hours and dollars are estimates with the assumptions stated, not measurements.</p>
+</div></header>
+
+<section class="band"><div class="wrap">
+<h2>Each tool covers one half of the MVP; only a build covers both</h2>
+<div class="scroll"><table class="mx" id="mx"></table></div>
+<div class="key"><span><i class="d f"></i> covers it</span><span><i class="d h"></i> partly, or only on a paid tier</span><span><i class="d"></i> missing</span></div>
+<p class="note">Also checked and set aside: Outline (Business Source Licence), Anytype (source-available, non-commercial), NocoDB (Sustainable Use Licence): the "small letters". Docmost, SiYuan, Trilium, Logseq: docs only. OpenProject, Taiga, Leantime, Vikunja: trackers only, heavy or dated. Focalboard: unmaintained since May 2026. AppFlowy-Cloud: archived in September 2026 (the desktop app still works offline). Backlog.md (MIT): good ideas for linking tasks to Git.</p>
+</div></section>
+
+<section class="band"><div class="wrap cols">
+<div>
+<h2>Building is about half the work of forking</h2>
+<div id="routes"></div>
+<p class="note">Your hours: one grill session (~2 h), then short reviews every few days. A "first full version" adds board and calendar views, relations and backlinks, search, templates, AI drafts and an iPhone quick-add.</p>
+</div>
+<div>
+<h2>Why build still wins</h2>
+<ul>
+<li><b>Your model is the product.</b> One store where every row is a page and its type decides the table; epics summing story points; ids like DINNER-12; docs and tasks linking freely. None of the tools has that, and adding it to a fork means changing its core data layer.</li>
+<li><b>The hard parts are libraries.</b> Block editor (BlockNote), tables (TanStack Table), drag and drop (dnd-kit) and relative ranks (fractional indexing) are ready and permissively licensed.</li>
+<li><b>No small letters.</b> Plane keeps epics and the GitHub link on its paid tier ($6 per seat a month); with your own app there is nothing to upgrade to.</li>
+<li><b>The branch link needs no service.</b> The app reads branch names from your local repos; an optional GitHub token adds remote branches and PRs.</li>
+<li><b>The honest alternative:</b> if two separate apps are acceptable, Plane Pro + AppFlowy runs today for about $72 a year and a day of setup, with no links between docs and tasks.</li>
+</ul>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Developing the MVP costs a few hundred dollars of model time; running it costs almost nothing</h2>
+<div class="big">
+<div class="r"><b>$250–850</b><small>MVP, model time at API prices</small></div>
+<div><b>+$450–1,100</b><small>first full version on top</small></div>
+<div><b>~$0 extra</b><small>if a Max plan you already pay for covers the runs</small></div>
+<div><b>&lt; $1 / month</b><small>running: local app, backup bucket</small></div>
+</div>
+<div class="cols">
+<div class="scroll"><table class="stack">
+<thead><tr><th>Line</th><th>Basis</th><th class="num">MVP</th></tr></thead>
+<tbody>
+<tr><td data-l="Line">Agent building</td><td data-l="Basis">40–70 agent hours × $4–10 an hour</td><td data-l="MVP" class="num">$160–700</td></tr>
+<tr><td data-l="Line">Reviews</td><td data-l="Basis"><code>/code-review</code> on ~15–25 changes, $5–10 each</td><td data-l="MVP" class="num">$75–250</td></tr>
+<tr><td data-l="Line">Grill and spec</td><td data-l="Basis">sessions with you, a few hours</td><td data-l="MVP" class="num">$15–50</td></tr>
+<tr><td data-l="Line">Backup storage</td><td data-l="Basis">a few hundred MB in S3, R2 or B2</td><td data-l="MVP" class="num">$0–1 / mo</td></tr>
+<tr><td data-l="Line">Hosting, licences</td><td data-l="Basis">runs on your Mac; all parts open source</td><td data-l="MVP" class="num">$0</td></tr>
+<tr><td data-l="Line">Your time</td><td data-l="Basis">12–16 h MVP, ~+20 h full version</td><td data-l="MVP" class="num">not priced</td></tr>
+</tbody></table></div>
+<div>
+<p><b>How an agent hour is priced.</b> Claude Opus 5.5 costs $4 per million input tokens, $0.20 per million cached, $20 per million output. An hour of Claude Code work re-reads its context many times, mostly from the cache: assume ~8M cached tokens ($1.60), ~0.4M fresh or cache-written ($2), ~0.1M output ($2). That's about $5–6, and $4–10 depending on how much it reads and writes.</p>
+<p><b>On a subscription</b> (Claude Max, from $100 a month), the same work is limited by usage rather than billed. Over the 1–2 months of the MVP that's $100–400 of plan you may already have. Sonnet 5.5 at half the price is an option for routine tickets; I'd decide that after seeing the first week's real usage.</p>
+<p class="note">The first-week numbers are the real estimate: Claude Code shows usage per session, so we can re-price after ~5 agent hours.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap cols">
+<div>
+<h2>One table of items; collections are saved filters</h2>
+<p>Every doc, meeting note, guide, action item, epic and story is one row in <code>items</code>, with its typed properties as JSON and its body as BlockNote's own JSON (no conversion). A collection (Docs, Meetings, Action items, Backlog) stores its columns, filter and views, so the Eisenhower page is one collection with four views filtered on <code>priority</code>.</p>
+<pre><code>items(id, type, title, props_json, body_json,
+      parent_id, rank, created_at, updated_at)
+collections(id, name, filter_json, columns_json, views_json)
+sprints(id, name, starts_on, ends_on)
+settings(id_prefixes, repos_to_scan)
+
+-- a story
+id: DINNER-12   type: story   parent: DINNER-3 (epic)
+props: {status: "in-progress", sprint: "2026-S49",
+        points: 3, assignee: "me", priority: "important-urgent"}
+rank: "a0V"     -- drag-and-drop order</code></pre>
+<p class="note">Backup: Litestream streams every change of the SQLite file to a bucket you own (S3, Cloudflare R2 or Backblaze B2; all speak S3, so you can switch). Optional: a nightly Markdown export to a private Git repo, readable without the app.</p>
+</div>
+<div>
+<h2>The stack</h2>
+<table class="stack">
+<thead><tr><th>Part</th><th>Choice</th><th>Licence</th></tr></thead>
+<tbody>
+<tr><td data-l="Part">App</td><td data-l="Choice">React + Vite, TypeScript, pnpm</td><td data-l="Licence">MIT</td></tr>
+<tr><td data-l="Part">Local server</td><td data-l="Choice">Hono on localhost</td><td data-l="Licence">MIT</td></tr>
+<tr><td data-l="Part">Database</td><td data-l="Choice">SQLite (better-sqlite3) + Drizzle</td><td data-l="Licence">Public domain / MIT / Apache-2.0</td></tr>
+<tr><td data-l="Part">Backup</td><td data-l="Choice">Litestream to your bucket</td><td data-l="Licence">Apache-2.0</td></tr>
+<tr><td data-l="Part">Editor</td><td data-l="Choice">BlockNote core (its <code>xl-*</code> extras are GPL, fine for personal use)</td><td data-l="Licence">MPL-2.0</td></tr>
+<tr><td data-l="Part">Tables</td><td data-l="Choice">TanStack Table</td><td data-l="Licence">MIT</td></tr>
+<tr><td data-l="Part">Ordering</td><td data-l="Choice">dnd-kit + fractional indexing</td><td data-l="Licence">MIT</td></tr>
+<tr><td data-l="Part">Tests</td><td data-l="Choice">Vitest + Playwright</td><td data-l="Licence">MIT / Apache-2.0</td></tr>
+</tbody></table>
+<p class="note">If an iPhone app comes later, the same server can move to a small hosted machine with the database next to it; nothing in this design blocks that.</p>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Agents can take the initiative only if the goals are written down where they read them</h2>
+<p>No schedule or team of roles. Agents move on their own when they can answer "what are we trying to reach, and what's next?" from the repo alone. So the investment goes into understanding, kept current:</p>
+<ul>
+<li><b><code>docs/GOALS.md</code></b>: the MVP and the first full version as outcomes with acceptance checks, from the MVP note and the grill session.</li>
+<li><b><code>docs/DOMAIN.md</code></b>: the words and their meaning (item, type, collection, view, sprint, epic, rank) so every agent models it the same way.</li>
+<li><b><code>docs/DECISIONS.md</code></b>: each settled choice with its reason, so agents don't reopen them.</li>
+<li><b><code>CLAUDE.md</code></b>: read the three above first; pick the next step that moves a goal; ask only when a choice is yours (product shape, money, anything outward-facing); end each session by updating what changed.</li>
+</ul>
+<p>Skills to install (asking first, as agreed): Matt Pocock's "Skills For Real Engineers" (grilling, specs, TDD) for the understanding part; "UI UX Pro Max" (<code>nextlevelbuilder/ui-ux-pro-max-skill</code>, MIT) and Anthropic's <code>frontend-design</code> for the look. The harness plugins aren't needed now.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Five decisions for you before the first line of code</h2>
+<div class="scroll"><table class="dec stack">
+<thead><tr><th>Question</th><th>Options</th><th>Claude recommends</th></tr></thead>
+<tbody>
+<tr><td data-l="Question">Build or not</td><td data-l="Options">Build on libraries · fork AppFlowy · Plane Pro + AppFlowy as two apps</td><td data-l="Recommends" class="rec">Build</td></tr>
+<tr><td data-l="Question">Backup target</td><td data-l="Options">AWS S3 · Cloudflare R2 · Backblaze B2 · a private Git repo only</td><td data-l="Recommends" class="rec">Litestream to R2 or B2, plus a nightly Markdown export to Git</td></tr>
+<tr><td data-l="Question">iPhone</td><td data-l="Options">Mac only · read-only · quick-add</td><td data-l="Recommends" class="rec">Mac only for the MVP; quick-add in the full version</td></tr>
+<tr><td data-l="Question">Skills</td><td data-l="Options">The three above · fewer · more</td><td data-l="Recommends" class="rec">Install the three, then grill</td></tr>
+<tr><td data-l="Question">Grill topics</td><td data-l="Options">Is an action item a story? Do note_type and status differ? Multiple assignees? Sprint length?</td><td data-l="Recommends" class="rec">First grill session, ~2 h</td></tr>
+</tbody></table></div>
+<p class="note">Next step after you decide: the grill session; Claude then writes GOALS, DOMAIN and DECISIONS and scaffolds the repo.</p>
+</div></section>
+
+<script>
+{
+const C=["Build","AppFlowy","AFFiNE","Plane CE","Huly"];
+const R=[
+["Typed DB columns; a row opens as a page",[2,2,1,0,0],["","","DB blocks inside docs","Pages, no databases","Docs and tracker, no user DBs"]],
+["One store; type decides the table",[2,2,1,0,0],["","Linked views of one DB","","",""]],
+["Eisenhower: 4 filtered tables on a page",[2,2,1,1,1],["","","","Saved views, not on a page",""]],
+["Sprints with dates",[2,0,0,2,1],["","","","Cycles",""]],
+["Epics over stories, points summed",[2,0,0,1,1],["","","","Epics are paid; estimates free","Sub-issues"]],
+["ID prefix (DINNER-12)",[2,0,0,2,2],["","","","",""]],
+["Branch link from GitHub",[2,0,0,1,1],["Local git, no service","","","Paid tier","Not verified"]],
+["Drag-and-drop relative priority",[2,2,2,2,2],["","","","",""]],
+["Docs and tasks linked, one infra",[2,1,1,1,2],["","No tasks side","No tasks side","Pages are thin",""]],
+["Backup to a cloud you control",[2,2,2,2,1],["Litestream","Copy the data folder","Local workspace","Postgres dump","Several stores"]],
+["No small letters",[2,2,1,1,2],["","AGPL","Backend under its own licence","Open core","EPL-2.0"]],
+["Light to run on a Mac",[2,2,2,0,0],["","Desktop app","Desktop app","Docker stack","Heavy stack"]]
+];
+const dot=v=>`<i class="d ${v==2?"f":v==1?"h":""}" aria-label="${["missing","partly","covers"][v]}"></i>`;
+const tot=C.map((_,j)=>R.reduce((s,r)=>s+r[1][j],0)/2);
+document.getElementById("mx").innerHTML=
+`<thead><tr><th>MVP requirement</th>${C.map((c,j)=>`<th class="${j?"":"us"}">${c}</th>`).join("")}</tr></thead><tbody>`+
+R.map(r=>`<tr><td>${r[0]}</td>${r[1].map((v,j)=>`<td class="${j?"":"us"}">${dot(v)}${r[2][j]?`<span class="why">${r[2][j]}</span>`:""}</td>`).join("")}</tr>`).join("")+
+`</tbody><tfoot><tr><td>Score out of ${R.length}</td>${tot.map((t,j)=>`<td class="${j?"":"us"}">${t}</td>`).join("")}</tr></tfoot>`;
+
+const max=150;
+const routes=[
+{n:"A. Build on open-source parts",win:1,u:[12,16],a:[40,70],c:"$250–850",f:"+20 h you, +90 h agents",t:"Covers all twelve. The work is the item model, views and sprint logic."},
+{n:"B. Fork AppFlowy",u:[20,30],a:[80,150],c:"$450–1,700",f:"+30 h you, +130 h agents",t:"Flutter + Rust. Sprints, epics, ids and the branch link go into its core, and every upstream release has to be merged back in."},
+{n:"C. Plane Pro + AppFlowy as two apps",u:[6,10],a:[5,10],c:"~$72 a year",f:"n/a",t:"Fastest. Two stores, no links between docs and tasks, and the tasks half depends on a paid plan."}
+];
+document.getElementById("routes").innerHTML=routes.map(r=>`<div class="route${r.win?" win":""}"><h3>${r.n}</h3>
+<div class="bar"><span>You</span><i class="u" style="width:${r.u[1]/max*100}%"></i><b>${r.u[0]}–${r.u[1]} h</b></div>
+<div class="bar"><span>Agents</span><i style="width:${r.a[1]/max*100}%"></i><b>${r.a[0]}–${r.a[1]} h</b></div>
+<p>${r.t} Cost: ${r.c}. First full version: ${r.f}.</p></div>`).join("");
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+# Workspace
+
+A personal, local web app that combines Notion-like docs with Jira-like tasks, built on one Database of Pages. Single user (the owner), Mac only.
+
+## Read first, every session
+1. [`docs/GOALS.md`](docs/GOALS.md): what "done" means. Unchecked boxes are the work.
+2. [`GLOSSARY.md`](GLOSSARY.md): use its terms exactly, in code and in text (Page, Database, View, Section, Type, Property, Rank…). Avoid the words it lists under _Avoid_.
+3. [`docs/adr/`](docs/adr/): settled decisions. Don't reopen them without new facts; if a decision changes, write a new ADR.
+
+## How to work
+- Take the initiative. Choose the next step that moves an unchecked goal the most, do it, verify it, and tick the box only when the check holds in the running app after a restart.
+- Ask the owner only when a choice is theirs: product shape or behaviour not covered by GOALS or the glossary, money, accounts and keys, anything outward-facing. Everything else, decide and note it.
+- When a new term or a hard-to-reverse decision comes up, update `GLOSSARY.md` or add an ADR in the same change (format: the `domain-modeling` skill).
+- Before UI work, the mockup round in GOALS must be approved. Use the `ui-ux-pro-max` and `frontend-design` skills for UI.
+- Test first where behaviour is logic (ranks, sprint status, point sums, branch matching, filters). Playwright covers the checks in GOALS.
+- Licences: MIT, Apache-2.0, BSD, MPL-2.0 or public domain. Ask before adding anything else, and never add a service that sends the owner's content to a third party.
+
+## Stack (ADR 0001, 0002)
+React + Vite + TypeScript (pnpm) · Hono server on localhost · SQLite (better-sqlite3) + Drizzle · BlockNote core editor · TanStack Table · dnd-kit + fractional indexing · Litestream → Cloudflare R2 · Vitest + Playwright.
+
+## Data
+`~/WorkspaceData/workspace.db` is the owner's real data. Never delete, reset or migrate it destructively. Tests use a temporary database.
