@@ -1,0 +1,22 @@
+{
+  "name": "workspace",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "test": "node --test 'src/**/*.test.ts'",
+    "typecheck": "tsc --noEmit",
+    "server": "node src/server/main.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "fractional-indexing": "^4.0.0",
+    "hono": "^4.13.23"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}

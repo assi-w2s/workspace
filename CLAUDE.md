@@ -19,8 +19,10 @@ A personal, local web app that combines Notion-like docs with Jira-like tasks, b
 - Work on a branch per piece of work and commit freely, with clear messages.
 - **Never push.** The owner always pushes to the remote. When work is ready, say which branch to push.
 
-## Stack (ADR 0001, 0002)
-React + Vite + TypeScript (npm workspaces) · Hono server on localhost · SQLite (better-sqlite3) + Drizzle · BlockNote core editor · TanStack Table · dnd-kit + fractional indexing · Litestream → Cloudflare R2 · Vitest + Playwright.
+## Stack (ADR 0001, 0002, 0004)
+React + Vite + TypeScript (npm workspaces) · Hono server on localhost · `node:sqlite` with plain SQL, TypeScript run directly by Node 26 (ADR 0004) · BlockNote core editor · TanStack Table · dnd-kit + fractional indexing · Litestream → Cloudflare R2 · `node --test` + Playwright.
+
+Commands: `npm test` (all tests), `npm run dev` (server + web).
 
 ## Data
 `~/WorkspaceData/workspace.db` is the owner's real data. Never delete, reset or migrate it destructively. Tests use a temporary database.
