@@ -2,6 +2,8 @@
 //   npm run service:install     build the app, then install and start the service
 //   npm run service:uninstall   stop and remove it (the data stays)
 //   npm run service:status      is it running, and where
+// Install also schedules the nightly Markdown export (scripts/export.ts) at 02:30; a Mac asleep at that
+// time runs it on waking.
 // Options (for trials): --label <id>  --port <n>  --db <file>
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -20,56 +22,72 @@ const port = opt('port', '4317');
 const db = opt('db', join(homedir(), 'WorkspaceData', 'workspace.db'));
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const plist = join(homedir(), 'Library', 'LaunchAgents', `${label}.plist`);
+const exportLabel = `${label}.export`;
+const exportPlist = join(homedir(), 'Library', 'LaunchAgents', `${exportLabel}.plist`);
 const logDir = join(homedir(), 'WorkspaceData', 'logs');
 const domain = `gui/${userInfo().uid}`;
 
 const xml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const launchctl = (...a: string[]) => execFileSync('launchctl', a, { stdio: 'pipe' }).toString();
-const loaded = () => {
+const loaded = (l = label) => {
   try {
-    return launchctl('print', `${domain}/${label}`);
+    return launchctl('print', `${domain}/${l}`);
   } catch {
     return null;
   }
 };
 
-function install() {
-  if (!args.includes('--no-build')) execFileSync('npm', ['run', 'build'], { cwd: repo, stdio: 'inherit' });
-  mkdirSync(dirname(plist), { recursive: true });
-  mkdirSync(logDir, { recursive: true });
-  const env = { WORKSPACE_DB: db, PORT: port, PATH: `${dirname(process.execPath)}:/usr/local/bin:/usr/bin:/bin` };
-  writeFileSync(plist, `<?xml version="1.0" encoding="UTF-8"?>
+/** A LaunchAgent that runs one of our scripts with node. */
+function agent(l: string, script: string[], env: Record<string, string>, extra: string): string {
+  return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>Label</key><string>${xml(label)}</string>
+  <key>Label</key><string>${xml(l)}</string>
   <key>ProgramArguments</key>
   <array>
     <string>${xml(process.execPath)}</string>
-    <string>${xml(join(repo, 'src', 'server', 'main.ts'))}</string>
+${script.map((a) => `    <string>${xml(a)}</string>`).join('\n')}
   </array>
   <key>WorkingDirectory</key><string>${xml(repo)}</string>
   <key>EnvironmentVariables</key>
   <dict>
 ${Object.entries(env).map(([k, v]) => `    <key>${k}</key><string>${xml(v)}</string>`).join('\n')}
-  </dict>
-  <key>RunAtLoad</key><true/>
-  <key>KeepAlive</key><true/>
-  <key>ThrottleInterval</key><integer>10</integer>
-  <key>StandardOutPath</key><string>${xml(join(logDir, `${label}.log`))}</string>
-  <key>StandardErrorPath</key><string>${xml(join(logDir, `${label}.log`))}</string>
+  </dict>${extra}
+  <key>StandardOutPath</key><string>${xml(join(logDir, `${l}.log`))}</string>
+  <key>StandardErrorPath</key><string>${xml(join(logDir, `${l}.log`))}</string>
 </dict>
 </plist>
-`);
-  if (loaded()) launchctl('bootout', `${domain}/${label}`);
-  launchctl('bootstrap', domain, plist);
+`;
+}
+
+function install() {
+  if (!args.includes('--no-build')) execFileSync('npm', ['run', 'build'], { cwd: repo, stdio: 'inherit' });
+  mkdirSync(dirname(plist), { recursive: true });
+  mkdirSync(logDir, { recursive: true });
+  // node, then Homebrew (git and gh for the export), then the system.
+  const env = { WORKSPACE_DB: db, PORT: port, PATH: `${dirname(process.execPath)}:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin` };
+  writeFileSync(plist, agent(label, [join(repo, 'src', 'server', 'main.ts')], env, `
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>ThrottleInterval</key><integer>10</integer>`));
+  writeFileSync(exportPlist, agent(exportLabel, [join(repo, 'scripts', 'export.ts'), '--db', db], env, `
+  <key>StartCalendarInterval</key>
+  <dict><key>Hour</key><integer>2</integer><key>Minute</key><integer>30</integer></dict>`));
+  for (const [l, file] of [[label, plist], [exportLabel, exportPlist]]) {
+    if (loaded(l)) launchctl('bootout', `${domain}/${l}`);
+    launchctl('bootstrap', domain, file);
+  }
   console.log(`Installed ${label}. Workspace starts at login: http://127.0.0.1:${port}`);
   console.log(`Data: ${db}\nLog:  ${join(logDir, `${label}.log`)}`);
+  console.log(`Nightly export at 02:30 (${exportLabel}); log: ${join(logDir, `${exportLabel}.log`)}`);
 }
 
 function uninstall() {
-  if (loaded()) launchctl('bootout', `${domain}/${label}`);
-  if (existsSync(plist)) rmSync(plist);
+  for (const [l, file] of [[label, plist], [exportLabel, exportPlist]]) {
+    if (loaded(l)) launchctl('bootout', `${domain}/${l}`);
+    if (existsSync(file)) rmSync(file);
+  }
   console.log(`Removed ${label}. Your data is untouched.`);
 }
 
@@ -79,6 +97,9 @@ function status() {
   const state = out.match(/state = (\S+)/)?.[1] ?? 'unknown';
   const pid = out.match(/pid = (\d+)/)?.[1];
   console.log(`${label}: ${state}${pid ? ` (pid ${pid})` : ''}, http://127.0.0.1:${port}`);
+  const ex = loaded(exportLabel);
+  const last = ex?.match(/last exit code = (.+)/)?.[1];
+  console.log(`${exportLabel}: ${ex ? `nightly at 02:30${last ? `, last exit: ${last}` : ''}` : 'not installed'}`);
 }
 
 if (cmd === 'install') install();

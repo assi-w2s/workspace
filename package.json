@@ -15,7 +15,8 @@
     "e2e": "playwright test",
     "service:install": "node scripts/service.ts install",
     "service:uninstall": "node scripts/service.ts uninstall",
-    "service:status": "node scripts/service.ts status"
+    "service:status": "node scripts/service.ts status",
+    "export": "node scripts/export.ts"
   },
   "dependencies": {
     "@blocknote/core": "^0.57.0",

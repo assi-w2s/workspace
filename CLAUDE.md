@@ -22,7 +22,7 @@ A personal, local web app that combines Notion-like docs with Jira-like tasks, b
 ## Stack (ADR 0001, 0002, 0004)
 React + Vite + TypeScript (npm workspaces) · Hono server on localhost · `node:sqlite` with plain SQL, TypeScript run directly by Node 26 (ADR 0004) · BlockNote core editor · TanStack Table · dnd-kit + fractional indexing · Litestream → Cloudflare R2 · `node --test` + Playwright.
 
-Commands: `npm test` (logic tests), `npm run e2e` (Playwright, on a temporary database), `npm run dev` (server + web on :5317), `npm run service:install` / `service:uninstall` / `service:status` (the built app at login on :4317, as a LaunchAgent).
+Commands: `npm test` (logic tests), `npm run e2e` (Playwright, on a temporary database), `npm run dev` (server + web on :5317), `npm run service:install` / `service:uninstall` / `service:status` (the built app at login on :4317, as a LaunchAgent, plus the nightly export at 02:30), `npm run export` (Markdown export to the owner's private repo, remembered in `~/WorkspaceData/export`).
 
 ## Data
 `~/WorkspaceData/workspace.db` is the owner's real data. Never delete, reset or migrate it destructively. Tests use a temporary database.

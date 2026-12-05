@@ -60,9 +60,14 @@ export class Store {
   readonly db: DatabaseSync;
   private now: () => Date;
 
-  constructor(path: string, opts: { now?: () => Date } = {}) {
-    this.db = new DatabaseSync(path);
+  /** `readOnly`: open an existing database without changing anything (the export uses this). */
+  constructor(path: string, opts: { now?: () => Date; readOnly?: boolean } = {}) {
+    this.db = new DatabaseSync(path, { readOnly: !!opts.readOnly });
     this.now = opts.now ?? (() => new Date());
+    if (opts.readOnly) {
+      this.db.exec('PRAGMA busy_timeout = 5000;');
+      return;
+    }
     this.db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
     this.db.exec(SCHEMA);
     if (!this.getSetting('seeded')) this.seed();
