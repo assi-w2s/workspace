@@ -351,7 +351,11 @@ export class Store {
     const rows = this.db
       .prepare('SELECT p.* FROM links l JOIN pages p ON p.id = l.from_id WHERE l.to_id = ? AND p.deleted_at IS NULL ORDER BY p.updated_at DESC')
       .all(id) as unknown as PageRow[];
-    return rows.map(toPage).map((p) => ({ id: p.id, number: p.number, title: p.title, types: p.types, snippet: plainText(p.body, 160) }));
+    const label = (pid: string) => {
+      const r = this.db.prepare('SELECT number, title FROM pages WHERE id = ?').get(pid) as { number: number | null; title: string } | undefined;
+      return r ? `${r.number !== null ? `WS-${r.number} ` : ''}${r.title || 'Untitled'}` : '';
+    };
+    return rows.map(toPage).map((p) => ({ id: p.id, number: p.number, title: p.title, types: p.types, snippet: plainText(p.body, 160, label) }));
   }
 
   // ---- search (⌘O) ----

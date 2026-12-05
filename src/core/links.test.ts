@@ -24,3 +24,8 @@ test('finds mentions and sub-pages, nested and in tables, once each', () => {
 test('plain text for snippets', () => {
   assert.equal(plainText(body), 'Decided in with Dana.');
 });
+
+test('snippets name linked pages', () => {
+  const body = [{ type: 'paragraph', content: [{ type: 'text', text: 'Start with' }, { type: 'pageMention', props: { pageId: 'p1' } }] }];
+  assert.equal(plainText(body, 100, (id) => (id === 'p1' ? 'WS-1 Picture reuse' : '')), 'Start with WS-1 Picture reuse');
+});

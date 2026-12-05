@@ -84,7 +84,7 @@ test('backlinks follow @ links in bodies and update on edit', () => {
     title: 'Review', types: ['meeting'],
     body: [{ type: 'paragraph', content: [{ type: 'text', text: 'Start with ' }, { type: 'pageMention', props: { pageId: story.id } }] }],
   });
-  assert.deepEqual(s.backlinks(story.id).map((b) => [b.title, b.snippet]), [['Review', 'Start with']]);
+  assert.deepEqual(s.backlinks(story.id).map((b) => [b.title, b.snippet]), [['Review', 'Start with WS-1 WS story']]);
   s.updatePage(meeting.id, { body: [] });
   assert.deepEqual(s.backlinks(story.id), []);
 });

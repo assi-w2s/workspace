@@ -26,7 +26,8 @@ export function linkedPageIds(body: unknown): string[] {
 }
 
 /** Plain text of a body, for search and for the snippet under a backlink. */
-export function plainText(body: unknown, max = 2000): string {
+/** Text of a body; `label` names linked Pages (e.g. "WS-1 Picture reuse"). */
+export function plainText(body: unknown, max = 2000, label?: (pageId: string) => string): string {
   const parts: string[] = [];
   const walk = (node: unknown): void => {
     if (parts.join(' ').length > max) return;
@@ -34,6 +35,8 @@ export function plainText(body: unknown, max = 2000): string {
     if (!node || typeof node !== 'object') return;
     const o = node as Record<string, unknown>;
     if (o.type === 'text' && typeof o.text === 'string') parts.push(o.text);
+    const props = o.props as Record<string, unknown> | undefined;
+    if (label && o.type === 'pageMention' && typeof props?.pageId === 'string') parts.push(label(props.pageId));
     for (const k of ['content', 'children', 'rows', 'cells']) if (k in o) walk(o[k]);
   };
   walk(body);

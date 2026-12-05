@@ -11,13 +11,13 @@ What we are building and how we know it works. Agents read this first and pick t
 Each check below is something the user can try in the running app. A check counts only when it still holds after restarting the app.
 
 ### Pages and the Database
-- [ ] Every Page is a row of the one Database: id, Title, properties, body.
-- [ ] Opening a Page shows all Database properties at its top; empty ones fold under "+ N empty properties".
+- [x] Every Page is a row of the one Database: id, Title, properties, body.
+- [x] Opening a Page shows all Database properties at its top; empty ones fold under "+ N empty properties".
 - [ ] The body edits like Notion, with Markdown shortcuts (`#`, `-`, `[]`, `>`, ```` ``` ````): headings, lists, toggles, checklists, quotes, code, tables, and pasted images.
-- [ ] Typing `@` links to any Page by Title or id; the link opens it.
-- [ ] Each Page lists, at its bottom, the Pages whose bodies link to it ("Linked from").
+- [x] Typing `@` links to any Page by Title or id; the link opens it.
+- [x] Each Page lists, at its bottom, the Pages whose bodies link to it ("Linked from").
 - [ ] A Sub-page inserted in a body shows as a clickable link. It is a Page in the Database with no Type until given one.
-- [ ] Deleting a Page moves it to Trash; it can be restored, and Trash empties after 30 days.
+- [x] Deleting a Page moves it to Trash; it can be restored, and Trash empties after 30 days.
 
 ### Properties
 - [ ] Add a column from a View and choose its kind: text, number, date, Select (one or several), Status, person, relation, checkbox, URL.
@@ -28,7 +28,7 @@ Each check below is something the user can try in the running app. A check count
 ### Types, Views and Sections
 - [ ] Types can be created, renamed and deleted. A Page can have several Types, but never both Epic and Story.
 - [ ] A View filters the Database (several conditions, AND), sorts, groups by a Select or Status, and shows, hides, reorders and resizes columns. Table layout only.
-- [ ] A Page added inside a View takes that View's filter values (added under Meetings → Type is Meeting).
+- [x] A Page added inside a View takes that View's filter values (added under Meetings → Type is Meeting).
 - [ ] A Section is a Page in the sidebar whose body holds Views as blocks, stacked in one column, with text around them.
 - [ ] First run creates the default Sections, Types and Views below, and all of them can be edited or deleted.
 
@@ -41,11 +41,11 @@ Each check below is something the user can try in the running app. A check count
 | Backlog / Sprints | Epic, Story | Id, Status, Points, Sprint, Epic, Assigned to, Created, Branches |
 
 ### Action items (Eisenhower)
-- [ ] The Action items Section shows five headed Views in one column: Important & urgent, Important & not urgent, Urgent & not important, Not important & not urgent, then No priority.
-- [ ] Each View shows Action items with that priority only. Done items are hidden behind a "show done" toggle.
+- [x] The Action items Section shows five headed Views in one column: Important & urgent, Important & not urgent, Urgent & not important, Not important & not urgent, then No priority.
+- [x] Each View shows Action items with that priority only. Done items are hidden behind a "show done" toggle.
 
 ### Tasks
-- [ ] Epics and Stories get visible ids WS-1, WS-2… from one shared counter.
+- [x] Epics and Stories get visible ids WS-1, WS-2… from one shared counter.
 - [ ] A Story relates to at most one Epic. An Epic shows the sum of its Stories' points.
 - [ ] Dragging a Story above another changes its Rank, and the order holds.
 - [ ] Sprints are off until the user creates the first one: the Sprints Section is always in the sidebar and shows "Create your first sprint"; the Sprint column appears once a Sprint exists.
@@ -53,14 +53,14 @@ Each check below is something the user can try in the running app. A check count
 - [ ] When a Sprint that has ended still has unfinished Stories, the app offers to move them to the next Sprint, or to the Backlog if there is none. Nothing else happens automatically.
 
 ### Git
-- [ ] Settings list local repos, starting with dinner-table and workspace.
+- [x] Settings list local repos, starting with dinner-table and workspace.
 - [ ] A Story shows every local branch whose name contains its id (case-insensitive), refreshed when the Story opens. A branch links to GitHub when its repo has a GitHub remote; the link is built from the remote's address, with no API.
-- [ ] A "copy branch name" button on a Story copies `ws-12-short-title`.
+- [x] A "copy branch name" button on a Story copies `ws-12-short-title`.
 
 ### Moving around
-- [ ] Cmd+O finds any Page by Title or id.
-- [ ] Several Pages are open as tabs across the top, and you can switch between them.
-- [ ] A left sidebar shows the Sections. The look follows `docs/design/DESIGN.md`: dark olive by default, a light theme in settings.
+- [x] Cmd+O finds any Page by Title or id.
+- [x] Several Pages are open as tabs across the top, and you can switch between them.
+- [x] A left sidebar shows the Sections. The look follows `docs/design/DESIGN.md`: dark olive by default, a light theme in settings.
 
 ### Running and backup
 - [ ] The app starts at login as a background service and opens at a `localhost` address, also installable as a Chrome web app.
