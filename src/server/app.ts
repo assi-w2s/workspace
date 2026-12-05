@@ -43,6 +43,7 @@ export function createApp(store: Store, opts: { branches?: BranchReader } = {}):
     store.orderSections(await c.req.json<string[]>());
     return c.json(store.sections());
   });
+  app.get('/api/home', (c) => c.json(store.home(c.req.query('today') ?? new Date().toISOString().slice(0, 10))));
   app.get('/api/trash', (c) => c.json(store.trash()));
 
   app.get('/api/pages/:id', (c) => {

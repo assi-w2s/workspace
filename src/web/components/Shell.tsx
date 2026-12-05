@@ -73,6 +73,10 @@ export function Sidebar() {
   return (
     <nav className="sidebar" aria-label="Sections">
       <div className="brand"><img src="/icon.svg" alt="" />Workspace</div>
+      <button className="nav home-nav" aria-current={current === 'home' ? 'page' : undefined} onClick={(e) => open('home', { newTab: e.metaKey })}>
+        <SectionIcon name="home" />Home
+      </button>
+      <div className="sep tight" />
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <SortableContext items={order.map((s) => s.id)} strategy={verticalListSortingStrategy}>
           {order.map((s) => <SectionLink key={s.id} s={s} onMove={(d) => move(s.id, d)} />)}
@@ -120,7 +124,7 @@ function HistoryButtons() {
 
 export function Tabs() {
   const { tabs, titles, current, open, close, setSearchOpen } = useWs();
-  const label = (id: string) => (id === 'settings' ? 'Settings' : id === 'trash' ? 'Trash' : titles[id] || 'Untitled');
+  const label = (id: string) => (id === 'home' ? 'Home' : id === 'settings' ? 'Settings' : id === 'trash' ? 'Trash' : titles[id] || 'Untitled');
   return (
     <div className="tabs">
       <HistoryButtons />

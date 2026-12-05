@@ -8,10 +8,12 @@ import { SearchDialog } from './components/Search.tsx';
 import { SectionPage } from './components/SectionPage.tsx';
 import { PageView } from './components/PageView.tsx';
 import { SettingsPage, TrashPage } from './components/Admin.tsx';
+import { HomePage } from './components/Home.tsx';
 import { EndedSprintOffer, SprintsPage } from './components/Sprints.tsx';
 
 function Screen() {
   const { boot, current } = useWs();
+  if (current === 'home') return <HomePage />;
   if (current === 'settings') return <SettingsPage />;
   if (current === 'trash') return <TrashPage />;
   const section = boot.sections.find((s) => s.id === current);

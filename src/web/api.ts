@@ -38,6 +38,7 @@ export const api = {
   trash: (id: string) => call<void>('DELETE', `/api/pages/${id}`),
   restore: (id: string) => call<Page>('POST', `/api/pages/${id}/restore`),
   trashList: () => call<Page[]>('GET', '/api/trash'),
+  home: (today: string) => call<Home>('GET', `/api/home?today=${today}`),
   orderSections: (ids: string[]) => call<Page[]>('PUT', '/api/sections/order', ids),
   search: (q: string) => call<Page[]>('GET', `/api/search?q=${encodeURIComponent(q)}`),
   branches: (id: string) => call<{ name: string | null; branches: BranchLink[] }>('GET', `/api/pages/${id}/branches`),
@@ -59,3 +60,10 @@ export const api = {
     return ((await res.json()) as { url: string }).url;
   },
 };
+
+export interface Home {
+  sections: { id: string; count: number }[];
+  urgent: number;
+  sprint: { id: string; name: string; startsOn: string; endsOn: string; daysLeft: number; stories: number; done: number; points: number; pointsDone: number } | null;
+  recent: Page[];
+}

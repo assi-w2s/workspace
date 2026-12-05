@@ -5,8 +5,8 @@ import { BUILT_IN_SECTIONS, type Page, type Person, type Property, type Property
 import { rankAfterLast, rankBetween } from '../core/rank.ts';
 import { linkedPageIds, plainText } from '../core/links.ts';
 import { epicPoints, needsNumber, typesProblem } from '../core/points.ts';
-import { defaultsFromFilter, indexProperties, runView, statusGroupOf } from '../core/views.ts';
-import { endedWithUnfinished, nextSprint, validateSprint } from '../core/sprints.ts';
+import { defaultsFromFilter, indexProperties, isDone, runView, statusGroupOf } from '../core/views.ts';
+import { currentSprint, endedWithUnfinished, nextSprint, validateSprint } from '../core/sprints.ts';
 import { DEFAULT_SETTINGS, PROPERTIES, SECTIONS, TYPES } from './seed.ts';
 
 const SCHEMA = `
@@ -286,6 +286,40 @@ export class Store {
       this.db.exec('ROLLBACK');
       throw e;
     }
+  }
+
+  /** What the Home page shows: open Pages per Section, the current Sprint, and recently edited Pages. */
+  home(today: string): {
+    sections: { id: string; count: number }[];
+    urgent: number;
+    sprint: { id: string; name: string; startsOn: string; endsOn: string; daysLeft: number; stories: number; done: number; points: number; pointsDone: number } | null;
+    recent: Page[];
+  } {
+    const all = this.allPages();
+    const props = indexProperties(this.properties());
+    const views = this.views();
+    const cur = currentSprint(this.sprints(), today);
+    const inSprint = cur ? all.filter((p) => p.types.includes('story') && p.props.sprint === cur.id) : [];
+    const doneInSprint = inSprint.filter((p) => isDone(p, props));
+    const pts = (ps: Page[]) => ps.reduce((n, p) => n + (typeof p.props.points === 'number' ? p.props.points : 0), 0);
+    const sections = this.sections().map((sec) => {
+      if (sec.id === 'sec-sprints') return { id: sec.id, count: inSprint.length - doneInSprint.length };
+      const ids = new Set<string>();
+      for (const v of views.filter((x) => x.sectionId === sec.id)) {
+        for (const p of runView({ ...v, hideDone: true }, all, props, false)) ids.add(p.id);
+      }
+      return { id: sec.id, count: ids.size };
+    });
+    const day = (iso: string) => Date.parse(iso + 'T00:00:00Z') / 86_400_000;
+    return {
+      sections,
+      urgent: views.some((v) => v.id === 'v-iu') ? runView({ ...this.view('v-iu'), hideDone: true }, all, props, false).length : 0,
+      sprint: cur && {
+        id: cur.id, name: cur.name, startsOn: cur.startsOn, endsOn: cur.endsOn, daysLeft: day(cur.endsOn) - day(today) + 1,
+        stories: inSprint.length, done: doneInSprint.length, points: pts(inSprint), pointsDone: pts(doneInSprint),
+      },
+      recent: all.filter((p) => p.sidebar === null).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 6),
+    };
   }
 
   runView(viewId: string, showDone = false): Page[] {

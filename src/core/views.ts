@@ -106,7 +106,7 @@ export function sortPages(pages: Page[], sort: Sort[], props: PropertyIndex): Pa
 }
 
 /** The Status property a View treats as "done" for its show-done toggle. */
-function isDone(page: Page, props: PropertyIndex): boolean {
+export function isDone(page: Page, props: PropertyIndex): boolean {
   for (const p of props.values()) {
     if (p.kind === 'status' && statusGroupOf(p, page.props[p.id] ?? null) === 'done') return true;
   }

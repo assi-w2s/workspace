@@ -48,7 +48,8 @@ const idFromPath = (): string | null => {
 
 export function WsProvider({ boot: initial, children }: { boot: Bootstrap; children: ReactNode }) {
   const [boot, setBoot] = useState(initial);
-  const first = initial.sections[0]?.id ?? '';
+  // Home is where a fresh start lands, and where closing the last tab goes.
+  const first = 'home';
   const [current, setCurrent] = useState<string>(() => idFromPath() ?? load('ws.current', first));
   const [tabs, setTabs] = useState<string[]>(() => {
     const t = load<string[]>('ws.tabs', []);

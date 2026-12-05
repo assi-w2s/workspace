@@ -3,7 +3,8 @@
 Approved by the owner on 2026-12-05 from the mockups on the design canvas (https://claude.ai/artifact/FpLBpD3npuUwDmPJAJdfy9; copies in `mockups/`). Calm and dense like Notion; dark olive is the default theme. Livened up on 2026-12-05 at the owner's request ("less bleak, a bit more fun"): a brighter lime accent, a hue per Section, a lime-to-teal gradient for the brand and highlights, and a soft glow at the top of each page in its Section's hue.
 
 ## Layout
-- Left sidebar (220–240 px): Sections (Documentation, Meetings, Manuals, Action items, Backlog, Sprints) in the owner's order (drag, or ⌥↑ ⌥↓), then "New section", Settings and Trash.
+- Left sidebar (220–240 px): Home at the top, then the Sections (Documentation, Meetings, Manuals, Action items, Backlog, Sprints) in the owner's order (drag, or ⌥↑ ⌥↓), then "New section", Settings and Trash.
+- Home: the date and a greeting, a card per Section in sidebar order (its hue, what it holds, how many open items in big numbers, Action items flags urgent ones, Sprints shows the current Sprint's days left and progress), then the six most recently edited Pages. A fresh start and closing the last tab land on Home.
 - Back and Forward arrows at the left of the tab bar, as in Slack; they stay in the current tab.
 - Every choice opens a floating list under its control, never the browser's own menu: search at the top, options as coloured tags (a stable colour per option), a check on the chosen ones, arrows and Enter to pick, Escape or a click outside to close, and "Create …" where new options are allowed. View settings is one such panel, with tabs for Columns, Filter, Sort and Group; on/off settings are switches.
 - Anything that deletes asks first in a small centred dialog: an icon (bin for Trash, warning when it can't be undone), the question naming the item, one line on what happens, Cancel (focused) and the action in the urgent colour. Esc or a click outside cancels.

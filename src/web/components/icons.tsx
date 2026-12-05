@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import {
-  BookOpen, CalendarBlank, CheckSquare, FileText, Gear, ListBullets, Pulse, Stack, Trash, type Icon,
+  BookOpen, CalendarBlank, CheckSquare, FileText, Gear, House, ListBullets, Pulse, Stack, Trash, type Icon,
 } from '@phosphor-icons/react';
 
 const byName: Record<string, Icon> = {
@@ -13,6 +13,7 @@ const byName: Record<string, Icon> = {
   stack: Stack,
   gear: Gear,
   trash: Trash,
+  home: House,
 };
 
 export function NamedIcon({ name, size = 16 }: { name?: string; size?: number }) {
@@ -22,11 +23,13 @@ export function NamedIcon({ name, size = 16 }: { name?: string; size?: number })
 
 /** Each Section icon has its own hue, so the sidebar reads at a glance. */
 const HUE: Record<string, string> = {
-  file: 'blue', calendar: 'violet', book: 'amber', 'check-square': 'coral', list: 'lime', pulse: 'teal', stack: 'pink',
+  file: 'blue', calendar: 'violet', book: 'amber', 'check-square': 'coral', list: 'lime', pulse: 'teal', stack: 'pink', home: 'lime',
 };
 
+export const hueOf = (name?: string): string => (name && HUE[name]) || 'blue';
+
 export function SectionIcon({ name, big = false }: { name?: string; big?: boolean }) {
-  const hue = (name && HUE[name]) || 'blue';
+  const hue = hueOf(name);
   return (
     <span className={`ico${big ? ' big' : ''}`} style={{ ['--hue' as string]: `var(--h-${hue})` }} aria-hidden="true">
       <NamedIcon name={name} size={big ? 22 : 15} />

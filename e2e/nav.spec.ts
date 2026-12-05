@@ -34,7 +34,7 @@ test('Sections move up and down the sidebar, by drag or ⌥↑ ⌥↓, and stay 
   await expect.poll(() => order(page)).toEqual(['Manuals', 'Meetings', 'Documentation', ...before.slice(3)]);
 
   // "New section" stays below every Section.
-  await expect(sidebar(page).getByRole('button').nth(before.length)).toHaveText('New section');
+  await expect(sidebar(page).getByRole('button').nth(before.length + 1)).toHaveText('New section'); // after Home and every Section
 
   await page.reload();
   await expect.poll(() => order(page)).toEqual(['Manuals', 'Meetings', 'Documentation', ...before.slice(3)]);
@@ -65,4 +65,28 @@ test('Back and Forward move through where you have been, in the same tab', async
   await expect(page.getByRole('tab', { selected: true })).toHaveText('Meetings');
   expect(await page.getByRole('tab').count()).toBe(tabs);
   await expect(page).toHaveURL(/\/p\/sec-meetings$/);
+});
+
+test('Home: first in the sidebar, a card per Section with what is open, each opening its Section', async ({ page }) => {
+  await page.goto('/');
+  await expect(sidebar(page).getByRole('button').first()).toHaveText('Home');
+  await nav(page, 'Home').click();
+  await expect(page.getByRole('tab', { selected: true })).toHaveText('Home');
+  const cards = page.getByRole('region', { name: 'Sections' });
+  for (const name of ['Documentation', 'Meetings', 'Manuals', 'Action items', 'Backlog', 'Sprints']) {
+    await expect(cards.getByRole('button', { name: new RegExp(`^\\d*\\s*${name}`) })).toBeVisible();
+  }
+  // A new action item shows in its card's count.
+  const actions = cards.getByRole('button', { name: /Action items/ });
+  const before = Number((await actions.locator('.card-n').textContent()) || 0);
+  await actions.click();
+  await expect(page.getByRole('textbox', { name: 'Section title' })).toHaveValue('Action items');
+  await page.getByRole('region', { name: 'Important & urgent', exact: true }).getByRole('button', { name: 'New', exact: true }).click();
+  await page.keyboard.type('Call the bank');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('region', { name: 'Important & urgent', exact: true }).getByRole('button', { name: 'Call the bank', exact: true })).toBeVisible();
+  await nav(page, 'Home').click();
+  await expect(actions.locator('.card-n')).toHaveText(String(before + 1));
+  await expect(actions).toContainText('urgent');
+  await expect(page.getByRole('region', { name: 'Recently edited' }).getByRole('button', { name: /Call the bank/ })).toBeVisible();
 });

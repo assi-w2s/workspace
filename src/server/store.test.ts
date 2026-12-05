@@ -185,3 +185,31 @@ test('Sections can be put in any order, and new ones go to the bottom', () => {
   assert.equal(s.sections().at(-1)!.id, mine.id);
   assert.throws(() => s.orderSections([ids[0]]), Invalid, 'every Section must be listed');
 });
+
+test('home: open items per Section, the current Sprint, and recent Pages', () => {
+  let tick = 0;
+  const s = fresh(() => new Date(Date.parse('2026-12-06T09:00:00Z') + tick++ * 1000));
+  s.createPage({ title: 'Spec', viewId: 'v-docs' });
+  const a = s.createPage({ title: 'Send keys', viewId: 'v-iu' });
+  s.createPage({ title: 'Someday', viewId: 'v-nn' });
+  s.updatePage(s.createPage({ title: 'Finished', viewId: 'v-iu' }).id, { props: { status: 'done' } });
+  const sprint = s.saveSprint({ id: 's1', name: 'S1', startsOn: '2026-12-01', endsOn: '2026-12-14' });
+  const st1 = s.createPage({ title: 'Story one', viewId: 'v-stories' });
+  const st2 = s.createPage({ title: 'Story two', viewId: 'v-stories' });
+  s.updatePage(st1.id, { props: { sprint: sprint.id, points: 3 } });
+  s.updatePage(st2.id, { props: { sprint: sprint.id, points: 2, status: 'done' } });
+  s.createPage({ title: 'Story three', viewId: 'v-stories' });
+
+  const h = s.home('2026-12-06');
+  const count = (id: string) => h.sections.find((x) => x.id === id)!.count;
+  assert.equal(count('sec-docs'), 1);
+  assert.equal(count('sec-actions'), 2, 'done items are not counted');
+  assert.equal(h.urgent, 1);
+  assert.equal(count('sec-backlog'), 1, 'Stories in no Sprint');
+  assert.deepEqual(h.sprint, { id: 's1', name: 'S1', startsOn: '2026-12-01', endsOn: '2026-12-14', daysLeft: 9, stories: 2, done: 1, points: 5, pointsDone: 2 });
+  assert.equal(count('sec-sprints'), 1, 'unfinished Stories in the current Sprint');
+  assert.equal(h.recent[0].title, 'Story three');
+  assert.ok(h.recent.every((p) => p.sidebar === null));
+  assert.ok(h.recent.length <= 6);
+  assert.ok(a);
+});
