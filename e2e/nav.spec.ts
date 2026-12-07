@@ -34,7 +34,7 @@ test('Sections move up and down the sidebar, by drag or ⌥↑ ⌥↓, and stay 
   await expect.poll(() => order(page)).toEqual(['Manuals', 'Meetings', 'Documentation', ...before.slice(3)]);
 
   // "New section" stays below every Section.
-  await expect(sidebar(page).getByRole('button').nth(before.length + 1)).toHaveText('New section'); // after Home and every Section
+  await expect(sidebar(page).getByRole('button').nth(before.length + 2)).toHaveText('New section'); // after Home, Daily Work and every Section
 
   await page.reload();
   await expect.poll(() => order(page)).toEqual(['Manuals', 'Meetings', 'Documentation', ...before.slice(3)]);
@@ -89,4 +89,35 @@ test('Home: first in the sidebar, a card per Section with what is open, each ope
   await expect(actions.locator('.card-n')).toHaveText(String(before + 1));
   await expect(actions).toContainText('urgent');
   await expect(page.getByRole('region', { name: 'Recently edited' }).getByRole('button', { name: /Call the bank/ })).toBeVisible();
+});
+
+test('Daily Work: a link under Home, one diary Page that opens at the end; Today adds the date once; shown on Home', async ({ page }) => {
+  await page.goto('/');
+  await expect(sidebar(page).getByRole('button').nth(1)).toHaveText('Daily Work');
+  await nav(page, 'Daily Work').click();
+  await expect(page.getByRole('textbox', { name: 'Diary title' })).toHaveValue('Daily Work');
+  await expect(page.getByRole('button', { name: /Move to Trash/ })).toHaveCount(0);
+  const ed = page.locator('.bn-editor');
+  await page.getByRole('button', { name: 'Today' }).click();
+  const heading = ed.locator('h2').last();
+  const label = (await heading.textContent())!;
+  expect(label).toMatch(new RegExp(String(new Date().getFullYear())));
+  await page.keyboard.type('Reviewed the export.');
+  await page.getByRole('button', { name: 'Today' }).click();
+  await expect(ed.locator('h2', { hasText: label })).toHaveCount(1);
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Planned the MCP tools.');
+  await page.waitForTimeout(900);
+
+  await nav(page, 'Home').click();
+  const card = page.getByRole('button', { name: /Daily Work/ }).filter({ hasText: 'Continue writing' });
+  await expect(card).toContainText('Planned the MCP tools.');
+  await card.click();
+  await expect(page.getByRole('textbox', { name: 'Diary title' })).toBeVisible();
+  await page.reload();
+  await expect(page.locator('.bn-editor')).toContainText('Reviewed the export.');
+  // The cursor waits at the end of the last line: Enter starts the next one.
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Next entry.');
+  await expect(page.locator('.bn-editor [data-content-type="paragraph"]').last()).toHaveText('Next entry.');
 });

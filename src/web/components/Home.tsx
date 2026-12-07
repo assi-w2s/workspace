@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, Fire } from '@phosphor-icons/react';
 import { visibleId } from '../../core/git.ts';
+import { DAILY_WORK } from '../../core/model.ts';
 import { api, type Home } from '../api.ts';
 import { useWs } from '../state.tsx';
 import { formatDate, rememberTitle, today } from './Cell.tsx';
@@ -40,6 +41,22 @@ export function HomePage() {
         <p className="home-date">{date}</p>
         <h1 className="title">{greeting()}</h1>
       </header>
+
+      {home?.daily && (
+        <button className="card diary" style={{ ['--hue' as string]: 'var(--h-pink)' }} onClick={(e) => open(DAILY_WORK, { newTab: e.metaKey })}>
+          <span className="diary-main">
+            <SectionIcon name="diary" big />
+            <span className="diary-text">
+              <span className="card-title">Daily Work</span>
+              <span className="card-what">{home.daily.last ? <>Last line: <q>{home.daily.last}</q></> : 'Your running diary. Start writing today’s notes.'}</span>
+            </span>
+          </span>
+          <span className="card-foot">
+            <span className="faint">{home.daily.last ? `Written ${whenWritten(home.daily.updatedAt)}` : 'Nothing yet'}</span>
+            <span className="diary-go">Continue writing <ArrowRight size={14} aria-hidden="true" /></span>
+          </span>
+        </button>
+      )}
 
       <section className="cards" aria-label="Sections">
         {boot.sections.map((s) => {
@@ -102,3 +119,11 @@ export function HomePage() {
 
 const progress = (s: NonNullable<Home['sprint']>) =>
   Math.round(100 * (s.points ? s.pointsDone / s.points : s.stories ? s.done / s.stories : 0));
+
+/** "today at 14:20", "yesterday at 9:05", or a date. */
+function whenWritten(iso: string): string {
+  const d = new Date(iso);
+  const time = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  const days = Math.round((new Date(new Date().toDateString()).getTime() - new Date(d.toDateString()).getTime()) / 86_400_000);
+  return days === 0 ? `today at ${time}` : days === 1 ? `yesterday at ${time}` : formatDate(iso);
+}

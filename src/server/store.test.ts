@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Invalid, Store } from './store.ts';
-import { BUILT_IN_SECTIONS } from '../core/model.ts';
+import { BUILT_IN_SECTIONS, DAILY_WORK } from '../core/model.ts';
 
 const fresh = (now?: () => Date) => new Store(':memory:', { now });
 
@@ -212,4 +212,32 @@ test('home: open items per Section, the current Sprint, and recent Pages', () =>
   assert.ok(h.recent.every((p) => p.sidebar === null));
   assert.ok(h.recent.length <= 6);
   assert.ok(a);
+});
+
+test('Daily Work: one Page from the start (also added to an existing database), never in Trash or tables, on Home with its last line', () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'ws-daily-'));
+  const file = join(tmp, 'w.db');
+  const s = new Store(file);
+  const d = s.page(DAILY_WORK);
+  assert.equal(d.title, 'Daily Work');
+  assert.throws(() => s.trashPage(DAILY_WORK), Invalid);
+  assert.ok(!s.runView('v-docs').some((p) => p.id === DAILY_WORK));
+  s.updatePage(DAILY_WORK, { title: 'My day', body: [
+    { type: 'heading', props: { level: 2 }, content: [{ type: 'text', text: 'Mon, Dec 7', styles: {} }] },
+    { type: 'paragraph', content: [{ type: 'text', text: 'Built the MCP server.', styles: {} }] },
+    { type: 'paragraph', content: [] },
+  ] });
+  s.close();
+  // Opening again keeps it as it is (one Page, the owner's title and text).
+  const again = new Store(file);
+  assert.equal(again.page(DAILY_WORK).title, 'My day');
+  assert.equal(again.allPages().filter((p) => p.id === DAILY_WORK).length, 1);
+  const h = again.home('2026-12-07');
+  assert.equal(h.daily?.last, 'Built the MCP server.');
+  assert.ok(!h.recent.some((p) => p.id === DAILY_WORK));
+  // An older database without it gets it on opening.
+  again.db.prepare('DELETE FROM pages WHERE id = ?').run(DAILY_WORK);
+  again.close();
+  assert.equal(new Store(file).page(DAILY_WORK).title, 'Daily Work');
+  rmSync(tmp, { recursive: true });
 });

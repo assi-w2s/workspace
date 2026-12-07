@@ -9,11 +9,14 @@ import { SectionPage } from './components/SectionPage.tsx';
 import { PageView } from './components/PageView.tsx';
 import { SettingsPage, TrashPage } from './components/Admin.tsx';
 import { HomePage } from './components/Home.tsx';
+import { DiaryPage } from './components/Diary.tsx';
+import { DAILY_WORK } from '../core/model.ts';
 import { EndedSprintOffer, SprintsPage } from './components/Sprints.tsx';
 
 function Screen() {
   const { boot, current } = useWs();
   if (current === 'home') return <HomePage />;
+  if (current === DAILY_WORK) return <DiaryPage />;
   if (current === 'settings') return <SettingsPage />;
   if (current === 'trash') return <TrashPage />;
   const section = boot.sections.find((s) => s.id === current);

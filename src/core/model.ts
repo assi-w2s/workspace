@@ -114,3 +114,6 @@ export const PREFIX = 'WS';
 
 /** The Sections the app starts with. They can be renamed and reordered, not moved to Trash. */
 export const BUILT_IN_SECTIONS = ['sec-docs', 'sec-meetings', 'sec-manuals', 'sec-actions', 'sec-backlog', 'sec-sprints'];
+
+/** The one running diary Page, linked from the sidebar and Home. Like a built-in Section, it stays out of Trash. */
+export const DAILY_WORK = 'daily-work';

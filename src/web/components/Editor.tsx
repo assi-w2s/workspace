@@ -3,7 +3,7 @@
 //  - /Page to insert a Sub-page (a new Page, no Type, shown as a link),
 //  - in a Section, /Table view to insert a View block.
 import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
-import { BlockNoteSchema, defaultBlockSpecs, defaultInlineContentSpecs, filterSuggestionItems, insertOrUpdateBlockForSlashMenu } from '@blocknote/core';
+import { BlockNoteSchema, type BlockNoteEditor, createExtension, defaultBlockSpecs, defaultInlineContentSpecs, filterSuggestionItems, insertOrUpdateBlockForSlashMenu } from '@blocknote/core';
 import { createReactBlockSpec, createReactInlineContentSpec, getDefaultReactSlashMenuItems, SuggestionMenuController, useCreateBlockNote } from '@blocknote/react';
 import { BlockNoteView } from '@blocknote/mantine';
 import '@blocknote/mantine/style.css';
@@ -62,12 +62,42 @@ const ViewBlock = createReactBlockSpec(
   { render: ({ block }) => <ViewBlockFrame><ViewBlockBody viewId={block.props.viewId} /></ViewBlockFrame> },
 );
 
+// Shortcuts as in Notion: "> " starts a toggle list, a quotation mark and a space start a quote.
+const quote = {
+  ...defaultBlockSpecs.quote,
+  extensions: [createExtension({
+    key: 'quote-block-shortcuts',
+    keyboardShortcuts: {
+      'Mod-Alt-q': ({ editor }) => {
+        const b = editor.getTextCursorPosition().block;
+        if (editor.schema.blockSchema[b.type].content !== 'inline') return false;
+        editor.updateBlock(b, { type: 'quote', props: {} });
+        return true;
+      },
+    },
+    inputRules: [{ find: /^\p{Quotation_Mark}\s$/u, replace: () => ({ type: 'quote', props: {} }) }],
+  })],
+};
+const toggleListItem = {
+  ...defaultBlockSpecs.toggleListItem,
+  extensions: [
+    ...(defaultBlockSpecs.toggleListItem.extensions ?? []),
+    createExtension({ key: 'toggle-block-shortcut', inputRules: [{ find: /^>\s$/, replace: () => ({ type: 'toggleListItem', props: {} }) }] }),
+  ],
+};
+
 const schema = BlockNoteSchema.create({
-  blockSpecs: { ...defaultBlockSpecs, subpage: SubPage(), view: ViewBlock() },
+  blockSpecs: { ...defaultBlockSpecs, quote, toggleListItem, subpage: SubPage(), view: ViewBlock() },
   inlineContentSpecs: { ...defaultInlineContentSpecs, pageMention: PageMention },
 });
 
-export function Editor({ pageId, initial, onSave, section = false }: { pageId: string; initial: unknown; onSave: (body: unknown) => void; section?: boolean }) {
+export type EditorHandle = BlockNoteEditor<typeof schema.blockSchema, typeof schema.inlineContentSchema, typeof schema.styleSchema>;
+
+export function Editor({ pageId, initial, onSave, section = false, onReady }: {
+  pageId: string; initial: unknown; onSave: (body: unknown) => void; section?: boolean;
+  /** Gets the editor once it exists (Daily Work uses it to jump to the end and add today's heading). */
+  onReady?: (editor: EditorHandle) => void;
+}) {
   const { boot, reload } = useWs();
   const editor = useCreateBlockNote(
     {
@@ -79,6 +109,7 @@ export function Editor({ pageId, initial, onSave, section = false }: { pageId: s
   );
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef<unknown>(null);
+  useEffect(() => { onReady?.(editor); }, [editor]);
 
   // Save after a short pause, and on leaving the Page.
   useEffect(() => () => {

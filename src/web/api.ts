@@ -65,5 +65,6 @@ export interface Home {
   sections: { id: string; count: number }[];
   urgent: number;
   sprint: { id: string; name: string; startsOn: string; endsOn: string; daysLeft: number; stories: number; done: number; points: number; pointsDone: number } | null;
+  daily: { updatedAt: string; last: string | null } | null;
   recent: Page[];
 }

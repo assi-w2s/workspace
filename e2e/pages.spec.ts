@@ -84,20 +84,19 @@ test('Sub-page: inserted with /Page, a Page with no Type, shown as a link that o
   await expect(page.locator('.subpage').getByRole('button', { name: 'Child notes' })).toBeVisible();
 });
 
-test('the body edits like Notion: Markdown shortcuts, checklists, toggles, tables, pasted images', async ({ page }) => {
+test('the body edits like Notion: Markdown shortcuts (> toggle, " quote), checklists, tables, pasted images', async ({ page }) => {
   await page.goto('/');
   await nav(page, 'Documentation').click();
   await addRow(page, 'Documents', 'Formatting');
   await view(page, 'Documents').getByRole('button', { name: 'Formatting', exact: true }).click();
   const ed = page.locator('.bn-editor');
   await ed.click();
-  for (const line of ['# Big heading', '- a bullet', '[] a task', '> a quote']) {
+  for (const line of ['# Big heading', '- a bullet', '[] a task', '" a quote']) {
     await page.keyboard.type(line);
     await page.keyboard.press('Enter');
     if (line !== '# Big heading') await page.keyboard.press('Enter'); // leave the list or quote
   }
-  await slash(page, 'Toggle List');
-  await page.keyboard.type('hidden detail');
+  await page.keyboard.type('> hidden detail');
   await page.keyboard.press('Enter');
   await page.keyboard.press('Enter');
   await slash(page, 'Table');

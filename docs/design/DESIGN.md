@@ -49,3 +49,6 @@ A light theme is a setting, derived from the first mockup round (white ground, i
 Inline stroke icons (1.8 px), Phosphor in the app. No emoji. Each Section icon sits in a rounded chip tinted with its hue: Documentation blue, Meetings violet, Manuals amber, Action items coral, Backlog lime, Sprints teal (new Sections: blue).
 
 App icon (`src/web/public/icon.svg`, PNGs rendered from it): a lime-to-teal gradient tile with a dark page of three tasks (two done, one open) and an orange spark at the corner: docs + tasks + a spark of something new.
+
+## Daily Work
+One diary Page (pink, NotePencil) under Home in the sidebar and as a wide card at the top of Home (last line, when written, "Continue writing"). It opens with the cursor at the end; "Today" adds the date as an H2 once a day. Editor shortcuts: `> ` toggle list, `" ` quote, ⌘⌥Q quote.

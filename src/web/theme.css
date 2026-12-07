@@ -333,3 +333,16 @@ kbd { font: inherit; font-size: 11px; padding: 0 4px; border: 1px solid var(--bo
 .recent-when { white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .card:hover, .card:hover .card-go { transform: none; } }
 .card-n.zero { color: var(--faint); opacity: 0.6; }
+
+/* Daily Work */
+.card.diary { min-height: 0; flex-direction: column; gap: 10px; padding: 18px 20px; width: 100%;
+  background: radial-gradient(420px 160px at 100% 0%, color-mix(in srgb, var(--hue) 16%, transparent), transparent 70%), var(--surface); }
+.diary-main { display: flex; gap: 14px; align-items: center; min-width: 0; width: 100%; }
+.diary-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.diary-text .card-what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.diary-text q { color: var(--ink-2); }
+.card.diary .card-foot { padding-top: 0; align-items: center; }
+.diary-go { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; color: var(--hue); font-weight: 600; transition: gap 180ms; }
+.card.diary:hover .diary-go { gap: 9px; }
+.diary-head { display: flex; align-items: center; gap: 14px; }
+.diary-sub { margin: 0; color: var(--muted); }

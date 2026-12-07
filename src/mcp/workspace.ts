@@ -205,6 +205,7 @@ export class Workspace {
         'Epic and Story Pages get a WS id (WS-12). A Page is never both an Epic and a Story; a Story has at most one Epic (property "Epic").',
         'A Story with an empty Sprint is in the Backlog. Set Sprint to a Sprint name, "current", or "Backlog".',
         'Action items are ordered by "Eisenhower priority".',
+        'The owner\'s running diary is the Page "Daily Work": add to it with update_page (append), under a "## <today>" heading.',
         'In Markdown content, [[WS-12]] or [[Exact title]] links to another Page.',
       ],
     };

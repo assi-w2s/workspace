@@ -1,7 +1,7 @@
 // The Database: one SQLite file (ADR 0002, 0003, 0004). Plain SQL, JSON columns.
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
-import { BUILT_IN_SECTIONS, type Page, type Person, type Property, type PropertyValue, type Sprint, type Type, type View } from '../core/model.ts';
+import { BUILT_IN_SECTIONS, DAILY_WORK, type Page, type Person, type Property, type PropertyValue, type Sprint, type Type, type View } from '../core/model.ts';
 import { rankAfterLast, rankBetween } from '../core/rank.ts';
 import { linkedPageIds, plainText } from '../core/links.ts';
 import { epicPoints, needsNumber, typesProblem } from '../core/points.ts';
@@ -71,6 +71,7 @@ export class Store {
     this.db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
     this.db.exec(SCHEMA);
     if (!this.getSetting('seeded')) this.seed();
+    this.ensureDailyWork();
     this.purgeTrash();
   }
 
@@ -101,6 +102,14 @@ export class Store {
   }
   setSetting(key: string, value: unknown): void {
     this.db.prepare('INSERT INTO settings(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, JSON.stringify(value));
+  }
+
+  /** The Daily Work Page exists once; added here so older databases get it too. Never overwritten. */
+  private ensureDailyWork(): void {
+    const stamp = this.stamp();
+    this.db
+      .prepare('INSERT OR IGNORE INTO pages(id, title, types, props, body, rank, sidebar, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(DAILY_WORK, 'Daily Work', '[]', '{}', null, rankAfterLast([]), null, stamp, stamp);
   }
 
   private seed(): void {
@@ -293,6 +302,7 @@ export class Store {
     sections: { id: string; count: number }[];
     urgent: number;
     sprint: { id: string; name: string; startsOn: string; endsOn: string; daysLeft: number; stories: number; done: number; points: number; pointsDone: number } | null;
+    daily: { updatedAt: string; last: string | null } | null;
     recent: Page[];
   } {
     const all = this.allPages();
@@ -318,8 +328,19 @@ export class Store {
         id: cur.id, name: cur.name, startsOn: cur.startsOn, endsOn: cur.endsOn, daysLeft: day(cur.endsOn) - day(today) + 1,
         stories: inSprint.length, done: doneInSprint.length, points: pts(inSprint), pointsDone: pts(doneInSprint),
       },
-      recent: all.filter((p) => p.sidebar === null).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 6),
+      daily: this.dailySummary(),
+      recent: all.filter((p) => p.sidebar === null && p.id !== DAILY_WORK).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 6),
     };
+  }
+
+  /** When Daily Work was last written, and its last line of text. */
+  private dailySummary(): { updatedAt: string; last: string | null } | null {
+    let d: Page;
+    try { d = this.page(DAILY_WORK); } catch { return null; }
+    const blocks = Array.isArray(d.body) ? (d.body as unknown[]) : [];
+    let last: string | null = null;
+    for (let i = blocks.length - 1; i >= 0 && !last; i--) last = plainText([blocks[i]], 140).trim() || null;
+    return { updatedAt: d.updatedAt, last };
   }
 
   runView(viewId: string, showDone = false): Page[] {
@@ -399,6 +420,7 @@ export class Store {
   trashPage(id: string): void {
     this.page(id);
     if (BUILT_IN_SECTIONS.includes(id)) throw new Invalid('The built-in Sections stay; only Sections you added can go to Trash.');
+    if (id === DAILY_WORK) throw new Invalid('Daily Work stays; it is your running diary.');
     this.db.prepare('UPDATE pages SET deleted_at = ? WHERE id = ?').run(this.stamp(), id);
   }
   restorePage(id: string): Page {

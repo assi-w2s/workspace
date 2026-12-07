@@ -84,3 +84,5 @@ _Avoid_: Priority, order
 **Prefix**:
 The short text before a Story's or Epic's number in its visible id, such as WS-12. One fixed prefix (WS) for the MVP.
 _Avoid_: Project key
+
+**Daily Work**: the one running diary Page, linked under Home in the sidebar and shown as a card on Home. It is not a Section and never a row in a View; it can be renamed but not moved to Trash.

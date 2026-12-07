@@ -1,4 +1,4 @@
-import type { FilterCondition, Page, Property, PropertyValue, Sort, StatusGroup, View } from './model.ts';
+import { DAILY_WORK, type FilterCondition, type Page, type Property, type PropertyValue, type Sort, type StatusGroup, type View } from './model.ts';
 
 /** Properties by id, needed to read status groups and option order. */
 export type PropertyIndex = Map<string, Property>;
@@ -118,7 +118,7 @@ export function runView(view: View, pages: Page[], props: PropertyIndex, showDon
   const rows = pages.filter(
     (p) =>
       !p.deletedAt &&
-      p.sidebar === null && // Sections are where Views live, not rows in them
+      p.sidebar === null && p.id !== DAILY_WORK && // Sections and Daily Work are places, not rows in a View
       view.filter.every((c) => matches(p, c, props)) &&
       (showDone || !view.hideDone || !isDone(p, props)),
   );

@@ -3,7 +3,7 @@ import { DndContext, PointerSensor, closestCenter, useSensor, useSensors, type D
 import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { ArrowLeft, ArrowRight, MagnifyingGlass, Plus, X } from '@phosphor-icons/react';
-import type { Page } from '../../core/model.ts';
+import { DAILY_WORK, type Page } from '../../core/model.ts';
 import { api } from '../api.ts';
 import { useWs } from '../state.tsx';
 import { NamedIcon, SectionIcon } from './icons.tsx';
@@ -76,6 +76,9 @@ export function Sidebar() {
       <button className="nav home-nav" aria-current={current === 'home' ? 'page' : undefined} onClick={(e) => open('home', { newTab: e.metaKey })}>
         <SectionIcon name="home" />Home
       </button>
+      <button className="nav" aria-current={current === DAILY_WORK ? 'page' : undefined} onClick={(e) => open(DAILY_WORK, { newTab: e.metaKey })}>
+        <SectionIcon name="diary" />Daily Work
+      </button>
       <div className="sep tight" />
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <SortableContext items={order.map((s) => s.id)} strategy={verticalListSortingStrategy}>
@@ -124,7 +127,7 @@ function HistoryButtons() {
 
 export function Tabs() {
   const { tabs, titles, current, open, close, setSearchOpen } = useWs();
-  const label = (id: string) => (id === 'home' ? 'Home' : id === 'settings' ? 'Settings' : id === 'trash' ? 'Trash' : titles[id] || 'Untitled');
+  const label = (id: string) => (id === 'home' ? 'Home' : id === DAILY_WORK ? titles[id] || 'Daily Work' : id === 'settings' ? 'Settings' : id === 'trash' ? 'Trash' : titles[id] || 'Untitled');
   return (
     <div className="tabs">
       <HistoryButtons />

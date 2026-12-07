@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import {
-  BookOpen, CalendarBlank, CheckSquare, FileText, Gear, House, ListBullets, Pulse, Stack, Trash, type Icon,
+  BookOpen, CalendarBlank, CheckSquare, FileText, Gear, House, ListBullets, NotePencil, Pulse, Stack, Trash, type Icon,
 } from '@phosphor-icons/react';
 
 const byName: Record<string, Icon> = {
@@ -14,6 +14,7 @@ const byName: Record<string, Icon> = {
   gear: Gear,
   trash: Trash,
   home: House,
+  diary: NotePencil,
 };
 
 export function NamedIcon({ name, size = 16 }: { name?: string; size?: number }) {
@@ -23,7 +24,7 @@ export function NamedIcon({ name, size = 16 }: { name?: string; size?: number })
 
 /** Each Section icon has its own hue, so the sidebar reads at a glance. */
 const HUE: Record<string, string> = {
-  file: 'blue', calendar: 'violet', book: 'amber', 'check-square': 'coral', list: 'lime', pulse: 'teal', stack: 'pink', home: 'lime',
+  file: 'blue', calendar: 'violet', book: 'amber', 'check-square': 'coral', list: 'lime', pulse: 'teal', stack: 'pink', home: 'lime', diary: 'pink',
 };
 
 export const hueOf = (name?: string): string => (name && HUE[name]) || 'blue';
