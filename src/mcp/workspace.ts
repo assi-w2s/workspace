@@ -2,7 +2,8 @@
 // (the same calls the web app makes), so the app's rules apply and an open window sees it at once.
 import { visibleId } from '../core/git.ts';
 import { blocksToMarkdown, markdownToBlocks, type LinkCtx } from '../core/markdown.ts';
-import type { Page, Person, Property, PropertyValue, Sprint, Type, View } from '../core/model.ts';
+import { DAILY_WORK, type Page, type Person, type Property, type PropertyValue, type Sprint, type Type, type View } from '../core/model.ts';
+import { addToToday, diaryDate } from '../core/diary.ts';
 import { phase } from '../core/sprints.ts';
 
 export type Fetch = (path: string, init?: RequestInit) => Promise<Response>;
@@ -205,7 +206,7 @@ export class Workspace {
         'Epic and Story Pages get a WS id (WS-12). A Page is never both an Epic and a Story; a Story has at most one Epic (property "Epic").',
         'A Story with an empty Sprint is in the Backlog. Set Sprint to a Sprint name, "current", or "Backlog".',
         'Action items are ordered by "Eisenhower priority".',
-        'The owner\'s running diary is the Page "Daily Work": add to it with update_page (append), under a "## <today>" heading.',
+        'The owner\'s running diary is the Page "Daily Work", newest day on top under a dd/mm/yyyy heading. Add to it with add_to_daily_work.',
         'In Markdown content, [[WS-12]] or [[Exact title]] links to another Page.',
       ],
     };
@@ -288,6 +289,15 @@ export class Workspace {
     }
     const next = await this.call<Page>('PATCH', `/api/pages/${p.id}`, patch);
     return this.withRelations(await this.boot(), next);
+  }
+
+  /** Text under today's dd/mm/yyyy heading at the top of Daily Work (the heading is added if today has none). */
+  async addToDailyWork(content: string) {
+    const p = await this.pageById(DAILY_WORK);
+    const label = diaryDate();
+    const body = addToToday(p.body, label, await this.blocks(content));
+    await this.call<Page>('PATCH', `/api/pages/${DAILY_WORK}`, { body });
+    return { added_under: label, page: p.title, url: `${this.base}/p/${DAILY_WORK}` };
   }
 
   async trash(ref: string) {

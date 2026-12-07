@@ -91,33 +91,42 @@ test('Home: first in the sidebar, a card per Section with what is open, each ope
   await expect(page.getByRole('region', { name: 'Recently edited' }).getByRole('button', { name: /Call the bank/ })).toBeVisible();
 });
 
-test('Daily Work: a link under Home, one diary Page that opens at the end; Today adds the date once; shown on Home', async ({ page }) => {
+test('Daily Work: a link under Home; Today adds dd/mm/yyyy at the top once a day; opens at the newest day; shown on Home', async ({ page }) => {
+  const d = new Date();
+  const today = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
   await page.goto('/');
   await expect(sidebar(page).getByRole('button').nth(1)).toHaveText('Daily Work');
   await nav(page, 'Daily Work').click();
   await expect(page.getByRole('textbox', { name: 'Diary title' })).toHaveValue('Daily Work');
   await expect(page.getByRole('button', { name: /Move to Trash/ })).toHaveCount(0);
   const ed = page.locator('.bn-editor');
+  // An older day already written below.
+  const t = (text: string) => [{ type: 'text', text, styles: {} }];
+  await page.request.patch('/api/pages/daily-work', { data: { body: [
+    { type: 'heading', props: { level: 2 }, content: t('01/12/2026') }, { type: 'paragraph', content: t('Older note.') },
+  ] } });
+  await page.reload();
+  await expect(ed).toContainText('Older note.');
   await page.getByRole('button', { name: 'Today' }).click();
-  const heading = ed.locator('h2').last();
-  const label = (await heading.textContent())!;
-  expect(label).toMatch(new RegExp(String(new Date().getFullYear())));
+  await expect(ed.locator('h2').first()).toHaveText(today);
   await page.keyboard.type('Reviewed the export.');
   await page.getByRole('button', { name: 'Today' }).click();
-  await expect(ed.locator('h2', { hasText: label })).toHaveCount(1);
+  await expect(ed.locator('h2', { hasText: today })).toHaveCount(1);
   await page.keyboard.press('Enter');
   await page.keyboard.type('Planned the MCP tools.');
+  await expect(ed.locator('[data-content-type="paragraph"]').last()).toHaveText('Older note.');
   await page.waitForTimeout(900);
 
   await nav(page, 'Home').click();
   const card = page.getByRole('button', { name: /Daily Work/ }).filter({ hasText: 'Continue writing' });
-  await expect(card).toContainText('Planned the MCP tools.');
+  await expect(card).toContainText('Reviewed the export.');
   await card.click();
   await expect(page.getByRole('textbox', { name: 'Diary title' })).toBeVisible();
   await page.reload();
-  await expect(page.locator('.bn-editor')).toContainText('Reviewed the export.');
-  // The cursor waits at the end of the last line: Enter starts the next one.
+  // The cursor waits at the end of today's entry, above the older note.
+  await expect(page.locator('.bn-editor')).toContainText('Planned the MCP tools.');
   await page.keyboard.press('Enter');
   await page.keyboard.type('Next entry.');
-  await expect(page.locator('.bn-editor [data-content-type="paragraph"]').last()).toHaveText('Next entry.');
+  await expect(ed.locator('[data-content-type="paragraph"]').nth(2)).toHaveText('Next entry.');
+  await expect(ed.locator('h2').last()).toHaveText('01/12/2026');
 });

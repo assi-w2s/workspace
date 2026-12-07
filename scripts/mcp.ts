@@ -93,6 +93,12 @@ server.registerTool('update_page', {
   },
 }, (input) => run(() => ws.updatePage(input))());
 
+server.registerTool('add_to_daily_work', {
+  title: 'Add to Daily Work',
+  description: "Write in the owner's running diary, Daily Work: the text goes under today's dd/mm/yyyy heading at the top (newest day first), after what is already written today.",
+  inputSchema: { content: z.string().describe('Markdown, e.g. "- Reviewed the export\n- Planned [[WS-12]]".') },
+}, ({ content }) => run(() => ws.addToDailyWork(content))());
+
 server.registerTool('move_to_trash', {
   title: 'Move a Page to Trash',
   description: 'Move a Page to Trash. It can be restored from Trash in the app for 30 days. Only when the owner asked to delete it.',

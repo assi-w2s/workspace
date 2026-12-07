@@ -223,7 +223,7 @@ test('Daily Work: one Page from the start (also added to an existing database), 
   assert.throws(() => s.trashPage(DAILY_WORK), Invalid);
   assert.ok(!s.runView('v-docs').some((p) => p.id === DAILY_WORK));
   s.updatePage(DAILY_WORK, { title: 'My day', body: [
-    { type: 'heading', props: { level: 2 }, content: [{ type: 'text', text: 'Mon, Dec 7', styles: {} }] },
+    { type: 'heading', props: { level: 2 }, content: [{ type: 'text', text: '07/12/2026', styles: {} }] },
     { type: 'paragraph', content: [{ type: 'text', text: 'Built the MCP server.', styles: {} }] },
     { type: 'paragraph', content: [] },
   ] });

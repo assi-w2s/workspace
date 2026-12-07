@@ -80,3 +80,14 @@ test('the app is down: a message that says how to start it', async () => {
   const ws = new Workspace(() => Promise.reject(new Error('ECONNREFUSED')));
   await assert.rejects(ws.overview(), /isn.t answering .*npm run service:install/);
 });
+
+test('add_to_daily_work: under today\'s dd/mm/yyyy heading at the top, newest day first', async () => {
+  const { store, ws } = setup();
+  const yesterday = { type: 'heading', props: { level: 2 }, content: [{ type: 'text', text: '01/01/2020', styles: {} }] };
+  store.updatePage('daily-work', { body: [yesterday, { type: 'paragraph', content: [{ type: 'text', text: 'old', styles: {} }] }] });
+  const r = await ws.addToDailyWork('Built the diary tool.');
+  await ws.addToDailyWork('- and tested it');
+  assert.match(r.added_under, /^\d\d\/\d\d\/\d{4}$/);
+  const c = (await ws.getPage('Daily Work')).content;
+  assert.equal(c, `## ${r.added_under}\n\nBuilt the diary tool.\n\n- and tested it\n\n## 01/01/2020\n\nold`);
+});

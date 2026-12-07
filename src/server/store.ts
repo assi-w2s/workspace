@@ -1,6 +1,7 @@
 // The Database: one SQLite file (ADR 0002, 0003, 0004). Plain SQL, JSON columns.
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
+import { latestLine } from '../core/diary.ts';
 import { BUILT_IN_SECTIONS, DAILY_WORK, type Page, type Person, type Property, type PropertyValue, type Sprint, type Type, type View } from '../core/model.ts';
 import { rankAfterLast, rankBetween } from '../core/rank.ts';
 import { linkedPageIds, plainText } from '../core/links.ts';
@@ -333,13 +334,12 @@ export class Store {
     };
   }
 
-  /** When Daily Work was last written, and its last line of text. */
+  /** When Daily Work was last written, and its newest line (the diary is newest first). */
   private dailySummary(): { updatedAt: string; last: string | null } | null {
     let d: Page;
     try { d = this.page(DAILY_WORK); } catch { return null; }
     const blocks = Array.isArray(d.body) ? (d.body as unknown[]) : [];
-    let last: string | null = null;
-    for (let i = blocks.length - 1; i >= 0 && !last; i--) last = plainText([blocks[i]], 140).trim() || null;
+    const last = latestLine(blocks as never[], (b) => plainText([b], 140));
     return { updatedAt: d.updatedAt, last };
   }
 

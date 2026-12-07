@@ -48,7 +48,7 @@ export function HomePage() {
             <SectionIcon name="diary" big />
             <span className="diary-text">
               <span className="card-title">Daily Work</span>
-              <span className="card-what">{home.daily.last ? <>Last line: <q>{home.daily.last}</q></> : 'Your running diary. Start writing today’s notes.'}</span>
+              <span className="card-what">{home.daily.last ? <>Latest: <q>{home.daily.last}</q></> : 'Your running diary. Start writing today’s notes.'}</span>
             </span>
           </span>
           <span className="card-foot">
