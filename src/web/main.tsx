@@ -21,6 +21,20 @@ function Screen() {
   return section ? <SectionPage key={section.id} section={section} /> : <PageView key={current} id={current} />;
 }
 
+/** Changes can come from outside the window (Claude through the MCP tools): coming back to the app, or every
+ *  30 seconds while it is in front, the sidebar and every open table reload. */
+function LiveRefresh() {
+  const { reload } = useWs();
+  useEffect(() => {
+    const refresh = () => { if (document.visibilityState === 'visible') { reload(); window.dispatchEvent(new Event('ws:changed')); window.dispatchEvent(new Event('ws:external')); } };
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    const t = setInterval(refresh, 30_000);
+    return () => { window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', refresh); clearInterval(t); };
+  }, [reload]);
+  return null;
+}
+
 function OfferBar() {
   const { current } = useWs();
   if (current === 'sec-sprints') return null;
@@ -46,6 +60,7 @@ function App() {
         </main>
       </div>
       <SearchDialog />
+      <LiveRefresh />
     </WsProvider>
   );
 }

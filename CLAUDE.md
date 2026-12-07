@@ -24,5 +24,7 @@ React + Vite + TypeScript (npm workspaces) · Hono server on localhost · `node:
 
 Commands: `npm test` (logic tests), `npm run e2e` (Playwright, on a temporary database), `npm run dev` (server + web on :5317), `npm run service:install` / `service:uninstall` / `service:status` (the built app at login on :4317, as a LaunchAgent, plus the nightly export at 02:30), `npm run export` (Markdown export to the owner's private repo, remembered in `~/WorkspaceData/export`).
 
+MCP: `scripts/mcp.ts` gives Claude Code in any project tools to read and change the Workspace (registered for the user as `my-workspace`). The tools call the running app's HTTP API, never the database file; the logic is in `src/mcp/workspace.ts`.
+
 ## Data
 `~/WorkspaceData/workspace.db` is the owner's real data. Never delete, reset or migrate it destructively. Tests use a temporary database.

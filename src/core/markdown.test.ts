@@ -91,3 +91,35 @@ test('a Page: properties at the top as front matter, then the title and body', (
     '',
   ].join('\n'));
 });
+
+test('Markdown becomes editor blocks, and back to the same Markdown', async () => {
+  const { markdownToBlocks } = await import('./markdown.ts');
+  const md = [
+    '## Plan',
+    '',
+    'We **ship** _Friday_, see `notes` and [site](https://x.io) and [[WS-2]].',
+    '',
+    '- one',
+    '  - nested',
+    '1. first',
+    '- [x] done thing',
+    '- [ ] open thing',
+    '',
+    '> wise',
+    '',
+    '```ts',
+    'const x = 1',
+    '```',
+  ].join('\n');
+  const blocks = markdownToBlocks(md, (ref) => (ref === 'WS-2' ? 'p2' : null));
+  assert.equal(blocks[0].type, 'heading');
+  assert.deepEqual(blocks[2].children?.[0].type, 'bulletListItem');
+  const back = blocksToMarkdown(blocks, ctx);
+  assert.equal(back, md.replace('[[WS-2]]', '[WS-2 Recipes](p2.md)'));
+});
+
+test('an unknown [[link]] stays as text', async () => {
+  const { markdownToBlocks } = await import('./markdown.ts');
+  const b = markdownToBlocks('See [[Nowhere]]', () => null);
+  assert.equal(blocksToMarkdown(b, ctx), 'See [[Nowhere]]');
+});

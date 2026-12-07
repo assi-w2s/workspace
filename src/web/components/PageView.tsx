@@ -39,6 +39,17 @@ export function PageView({ id }: { id: string }) {
     return () => { live = false; };
   }, [id]);
 
+  // Changed elsewhere (Claude, another window): take the new properties and title; the open editor keeps its text.
+  useEffect(() => {
+    const pull = () => api.page(id).then((r) => {
+      setPage((prev) => (prev ? { ...r.page, body: prev.body } : prev));
+      setBacklinks(r.backlinks);
+      if (!(document.activeElement as HTMLElement | null)?.matches('input.title')) setTitleDraft(r.page.title);
+    }).catch(() => {});
+    window.addEventListener('ws:external', pull);
+    return () => window.removeEventListener('ws:external', pull);
+  }, [id]);
+
   if (error) return <div className="content page"><p className="error">{error}</p></div>;
   if (!page) return <div className="content page"><p className="dim">Loading…</p></div>;
 

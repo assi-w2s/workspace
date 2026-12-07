@@ -120,3 +120,66 @@ export function pageToMarkdown(page: Page, ctx: PageCtx): string {
   const body = blocksToMarkdown(page.body, ctx);
   return ['---', ...fm, '---', '', `# ${page.title || 'Untitled'}`, '', ...(body ? [body, ''] : [])].join('\n');
 }
+
+// ---- Markdown → editor blocks (what Claude writes through the MCP tools) ----
+
+export interface OutBlock { type: string; props?: Record<string, unknown>; content?: unknown; children?: OutBlock[] }
+type OutInline = { type: 'text'; text: string; styles: Record<string, boolean> } | { type: 'link'; href: string; content: OutInline[] } | { type: 'pageMention'; props: { pageId: string } };
+
+/** Inline Markdown: **bold**, _italic_ / *italic*, `code`, ~~strike~~, [text](url), [[WS-12]] or [[Title]] links to Pages. */
+export function inlineFromMarkdown(s: string, resolve: (ref: string) => string | null): OutInline[] {
+  const out: OutInline[] = [];
+  const re = /\[\[([^\]]+)\]\]|\[([^\]]+)\]\(([^)\s]+)\)|\*\*([^*]+)\*\*|~~([^~]+)~~|`([^`]+)`|(?<![\w*])[_*]([^_*]+)[_*](?![\w*])/g;
+  let last = 0;
+  const text = (t: string, styles: Record<string, boolean> = {}) => { if (t) out.push({ type: 'text', text: t, styles }); };
+  for (const m of s.matchAll(re)) {
+    text(s.slice(last, m.index));
+    last = m.index! + m[0].length;
+    if (m[1] !== undefined) {
+      const id = resolve(m[1].trim());
+      if (id) out.push({ type: 'pageMention', props: { pageId: id } });
+      else text(m[0]);
+    } else if (m[2] !== undefined) out.push({ type: 'link', href: m[3], content: [{ type: 'text', text: m[2], styles: {} }] });
+    else if (m[4] !== undefined) text(m[4], { bold: true });
+    else if (m[5] !== undefined) text(m[5], { strike: true });
+    else if (m[6] !== undefined) text(m[6], { code: true });
+    else if (m[7] !== undefined) text(m[7], { italic: true });
+  }
+  text(s.slice(last));
+  return out;
+}
+
+export function markdownToBlocks(md: string, resolve: (ref: string) => string | null): OutBlock[] {
+  const lines = md.replace(/\r\n/g, '\n').split('\n');
+  const root: OutBlock[] = [];
+  // Nesting for list items, by indent.
+  const stack: { indent: number; block: OutBlock }[] = [];
+  const add = (b: OutBlock, indent = -1) => {
+    while (stack.length && stack[stack.length - 1].indent >= indent) stack.pop();
+    const parent = indent >= 0 && stack.length ? stack[stack.length - 1].block : null;
+    if (parent) (parent.children ??= []).push(b); else root.push(b);
+    if (indent >= 0) stack.push({ indent, block: b });
+    else stack.length = 0;
+  };
+  const inl = (s: string) => inlineFromMarkdown(s, resolve);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (!line.trim()) { stack.length = 0; continue; }
+    const fence = line.match(/^\s*```(\w*)\s*$/);
+    if (fence) {
+      const code: string[] = [];
+      while (++i < lines.length && !/^\s*```\s*$/.test(lines[i])) code.push(lines[i]);
+      add({ type: 'codeBlock', props: { language: fence[1] || 'text' }, content: [{ type: 'text', text: code.join('\n'), styles: {} }] });
+      continue;
+    }
+    let m;
+    if ((m = line.match(/^(#{1,6})\s+(.*)$/))) { add({ type: 'heading', props: { level: Math.min(3, m[1].length) }, content: inl(m[2]) }); continue; }
+    if ((m = line.match(/^(\s*)[-*]\s+\[([ xX])\]\s+(.*)$/))) { add({ type: 'checkListItem', props: { checked: m[2] !== ' ' }, content: inl(m[3]) }, m[1].length); continue; }
+    if ((m = line.match(/^(\s*)[-*]\s+(.*)$/))) { add({ type: 'bulletListItem', content: inl(m[2]) }, m[1].length); continue; }
+    if ((m = line.match(/^(\s*)\d+[.)]\s+(.*)$/))) { add({ type: 'numberedListItem', content: inl(m[2]) }, m[1].length); continue; }
+    if ((m = line.match(/^>\s?(.*)$/))) { add({ type: 'quote', content: inl(m[1]) }); continue; }
+    if (/^\s*(---|\*\*\*)\s*$/.test(line)) continue;
+    add({ type: 'paragraph', content: inl(line.trim()) });
+  }
+  return root;
+}
