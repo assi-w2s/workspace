@@ -64,9 +64,9 @@ Each check below is something the user can try in the running app. A check count
 
 ### Running and backup
 - [ ] The app starts at login as a background service and opens at a `localhost` address, also installable as a Chrome web app.
-- [ ] All data, images included, is in `~/WorkspaceData/workspace.db`.
+- [x] All data, images included, is in `~/WorkspaceData/workspace.db`.
 - [ ] Litestream replicates every change to the user's Cloudflare R2 bucket. Deleting the local file and restoring from R2 brings everything back.
-- [ ] A nightly Markdown export, one file per Page with properties at the top, is pushed to a private GitHub repo.
+- [x] A nightly Markdown export, one file per Page with properties at the top, is pushed to a private GitHub repo.
 
 ## Before building the UI
 
