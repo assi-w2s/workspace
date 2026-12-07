@@ -118,7 +118,9 @@ test('Daily Work: a link under Home; Today adds dd/mm/yyyy at the top once a day
   await page.waitForTimeout(900);
 
   await nav(page, 'Home').click();
-  const card = page.getByRole('button', { name: /Daily Work/ }).filter({ hasText: 'Continue writing' });
+  const cards = page.getByRole('region', { name: 'Sections' }).getByRole('button');
+  await expect(cards.locator('.card-title')).toHaveText(['Daily Work', 'Action items', 'Meetings', 'Backlog', 'Sprints', 'Manuals', 'Documentation']);
+  const card = cards.first();
   await expect(card).toContainText('Reviewed the export.');
   await card.click();
   await expect(page.getByRole('textbox', { name: 'Diary title' })).toBeVisible();

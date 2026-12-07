@@ -42,24 +42,22 @@ export function HomePage() {
         <h1 className="title">{greeting()}</h1>
       </header>
 
-      {home?.daily && (
-        <button className="card diary" style={{ ['--hue' as string]: 'var(--h-pink)' }} onClick={(e) => open(DAILY_WORK, { newTab: e.metaKey })}>
-          <span className="diary-main">
-            <SectionIcon name="diary" big />
-            <span className="diary-text">
-              <span className="card-title">Daily Work</span>
-              <span className="card-what">{home.daily.last ? <>Latest: <q>{home.daily.last}</q></> : 'Your running diary. Start writing today’s notes.'}</span>
-            </span>
-          </span>
-          <span className="card-foot">
-            <span className="faint">{home.daily.last ? `Written ${whenWritten(home.daily.updatedAt)}` : 'Nothing yet'}</span>
-            <span className="diary-go">Continue writing <ArrowRight size={14} aria-hidden="true" /></span>
-          </span>
-        </button>
-      )}
-
       <section className="cards" aria-label="Sections">
-        {boot.sections.map((s) => {
+        {byHomeOrder(boot.sections).map((s) => {
+          if (s === DAILY_WORK) {
+            const d = home?.daily;
+            return (
+              <button key={DAILY_WORK} className="card diary" style={{ ['--hue' as string]: 'var(--h-pink)' }} onClick={(e) => open(DAILY_WORK, { newTab: e.metaKey })}>
+                <span className="card-top"><SectionIcon name="diary" big /></span>
+                <span className="card-title">Daily Work</span>
+                <span className="card-what">{d?.last ? <q>{d.last}</q> : 'Your running diary'}</span>
+                <span className="card-foot">
+                  <span className="faint">{d?.last ? `Written ${whenWritten(d.updatedAt)}` : 'Start today’s notes'}</span>
+                  <ArrowRight className="card-go" size={15} aria-hidden="true" />
+                </span>
+              </button>
+            );
+          }
           const icon = typeof s.props.icon === 'string' ? s.props.icon : undefined;
           const about = ABOUT[s.id] ?? { what: 'Your Section', one: 'page', many: 'pages' };
           const n = home?.sections.find((x) => x.id === s.id)?.count;
@@ -126,4 +124,11 @@ function whenWritten(iso: string): string {
   const time = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
   const days = Math.round((new Date(new Date().toDateString()).getTime() - new Date(d.toDateString()).getTime()) / 86_400_000);
   return days === 0 ? `today at ${time}` : days === 1 ? `yesterday at ${time}` : formatDate(iso);
+}
+
+/** Home's order: Daily Work, Action items, Meetings, then Backlog, Sprints, Manuals; other Sections after, in sidebar order. */
+const HOME_ORDER = [DAILY_WORK, 'sec-actions', 'sec-meetings', 'sec-backlog', 'sec-sprints', 'sec-manuals'];
+function byHomeOrder<T extends { id: string }>(sections: T[]): (T | typeof DAILY_WORK)[] {
+  const first = HOME_ORDER.map((id) => (id === DAILY_WORK ? DAILY_WORK : sections.find((s) => s.id === id))).filter((x): x is T | typeof DAILY_WORK => !!x);
+  return [...first, ...sections.filter((s) => !HOME_ORDER.includes(s.id))];
 }
