@@ -127,10 +127,10 @@ function HistoryButtons() {
 
 export function Tabs() {
   const { tabs, titles, current, open, close, setSearchOpen } = useWs();
-  // ⌘⇧W closes the current tab; closing the last one lands on Home.
+  // ⌘⌃W closes the current tab; closing the last one lands on Home.
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey) || !e.shiftKey || e.altKey || e.code !== 'KeyW') return;
+      if (!e.metaKey || !e.ctrlKey || e.shiftKey || e.altKey || e.code !== 'KeyW') return;
       e.preventDefault();
       e.stopPropagation();
       if (tabs.length > 1 || current !== 'home') close(current);
@@ -147,7 +147,7 @@ export function Tabs() {
         <div key={id} className="tab" role="tab" aria-selected={id === current}>
           <button className="open" onClick={() => open(id)} title={label(id)}>{label(id)}</button>
           {tabs.length > 1 && (
-            <button className="x" aria-label={`Close ${label(id)}`} title="Close (⌘⇧W)" onClick={() => close(id)}><X size={12} /></button>
+            <button className="x" aria-label={`Close ${label(id)}`} title="Close (⌘⌃W)" onClick={() => close(id)}><X size={12} /></button>
           )}
         </div>
       ))}

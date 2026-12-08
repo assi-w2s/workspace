@@ -9,7 +9,7 @@ Approved by the owner on 2026-12-05 from the mockups on the design canvas (https
 - Every choice opens a floating list under its control, never the browser's own menu: search at the top, options as coloured tags (a stable colour per option), a check on the chosen ones, arrows and Enter to pick, Escape or a click outside to close, and "Create …" where new options are allowed. View settings is one such panel, with tabs for Columns, Filter, Sort and Group; on/off settings are switches.
 - Anything that deletes asks first in a small centred dialog: an icon (bin for Trash, warning when it can't be undone), the question naming the item, one line on what happens, Cancel (focused) and the action in the urgent colour. Esc or a click outside cancels.
 - Typing shows an accent-coloured caret; the row being added to a table is tinted with an accent bar.
-- Tabs across the top for open Pages; ⌘⇧W closes the current tab (closing the last one opens Home); ⌘O search button at the right of the tab bar.
+- Tabs across the top for open Pages; ⌘⌃W closes the current tab (closing the last one opens Home); ⌘O search button at the right of the tab bar.
 - Content column max 1000 px (860 px for an open Page), padding 40/48 px.
 - Tables: header 13 px muted, rows 14 px, 1 px row rules, 8 px radius frame, "+ New" as the last row, "+" to add a column.
 - Status as pills (12 px, radius 10 px). Eisenhower Views: headed by an uppercase 13 px label with a colour dot and a count.
