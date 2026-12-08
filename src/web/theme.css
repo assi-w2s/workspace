@@ -125,6 +125,13 @@ table.grid { border-collapse: collapse; width: 100%; }
 /* BlockNote: sit on our ground and type */
 .bn-container { --bn-colors-editor-background: var(--bg) !important; --bn-colors-editor-text: var(--ink) !important; --bn-font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif !important; }
 .bn-editor { padding-inline: 0 !important; font-size: 16px; }
+/* Heading sizes (BlockNote: 3em / 2em / 1.3em): a calmer H1, a touch more H2, an H3 that stands out from body text. */
+.bn-editor [data-content-type=heading] { --level: 2.6em; }
+.bn-editor [data-content-type=heading][data-level="2"] { --level: 2.1em; }
+.bn-editor [data-content-type=heading][data-level="3"] { --level: 1.45em; }
+.bn-editor [data-prev-level="1"] { --prev-level: 2.6em; }
+.bn-editor [data-prev-level="2"] { --prev-level: 2.1em; }
+.bn-editor [data-prev-level="3"] { --prev-level: 1.45em; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
 .props select, .pills select { appearance: none; -webkit-appearance: none; }
@@ -341,3 +348,21 @@ kbd { font: inherit; font-size: 11px; padding: 0 4px; border: 1px solid var(--bo
 .card.diary q { color: var(--ink-2); }
 .diary-head { display: flex; align-items: center; gap: 14px; }
 .diary-sub { margin: 0; color: var(--muted); }
+
+/* Selecting rows */
+.grid .pick { width: 30px; padding-left: 8px; padding-right: 0; }
+.grid td.pick .check { opacity: 0; transition: opacity 120ms; }
+.grid tr:hover td.pick .check, .grid.selecting td.pick .check, .grid td.pick .check:focus-visible { opacity: 1; }
+.grid tr.selected td { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.selbar { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 50; display: flex; align-items: center; gap: 8px;
+  padding: 8px 10px 8px 16px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface-2, var(--surface));
+  box-shadow: 0 14px 40px -12px rgb(0 0 0 / 0.6), 0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent);
+  animation: selbar-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1); white-space: nowrap; }
+.selcount strong { color: var(--accent); font-variant-numeric: tabular-nums; }
+.selsep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; }
+.selset { display: flex; flex-direction: column; }
+.selset.pad { padding: 10px 12px; gap: 8px; }
+.selset-head { margin: 0; padding: 8px 12px 0; font-size: 12px; }
+.selset.pad .selset-head { padding: 0; }
+@keyframes selbar-in { from { opacity: 0; transform: translate(-50%, 10px); } }
+@media (prefers-reduced-motion: reduce) { .selbar { animation: none; } }

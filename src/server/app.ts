@@ -1,7 +1,7 @@
 // HTTP API for the web app. Binds to localhost only (see main.ts).
 import { Hono } from 'hono';
 import { randomUUID } from 'node:crypto';
-import type { Property, Sprint, Type, View } from '../core/model.ts';
+import type { Property, PropertyValue, Sprint, Type, View } from '../core/model.ts';
 import { branchName, visibleId } from '../core/git.ts';
 import { defaultEnd } from '../core/sprints.ts';
 import { Invalid, NotFound, type Store } from './store.ts';
@@ -59,6 +59,10 @@ export function createApp(store: Store, opts: { branches?: BranchReader } = {}):
   app.delete('/api/pages/:id', (c) => {
     store.trashPage(c.req.param('id'));
     return c.body(null, 204);
+  });
+  app.post('/api/pages/bulk', async (c) => {
+    const { ids, ...op } = await c.req.json<{ ids: string[]; action: 'trash' | 'restore' | 'set'; props?: Record<string, PropertyValue> }>();
+    return c.json({ count: store.bulk(ids, op as never) });
   });
   app.post('/api/pages/:id/restore', (c) => c.json(store.restorePage(c.req.param('id'))));
 

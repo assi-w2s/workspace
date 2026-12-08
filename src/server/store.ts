@@ -84,7 +84,9 @@ export class Store {
     return this.now().toISOString();
   }
 
+  /** One transaction; a tx inside another joins the outer one. */
   private tx<T>(fn: () => T): T {
+    if (this.db.isTransaction) return fn();
     this.db.exec('BEGIN');
     try {
       const out = fn();
@@ -423,6 +425,19 @@ export class Store {
     if (id === DAILY_WORK) throw new Invalid('Daily Work stays; it is your running diary.');
     this.db.prepare('UPDATE pages SET deleted_at = ? WHERE id = ?').run(this.stamp(), id);
   }
+  /** Several Pages at once, all or none: to Trash, back from Trash, or the same property values on each. */
+  bulk(ids: string[], op: { action: 'trash' } | { action: 'restore' } | { action: 'set'; props: Record<string, PropertyValue> }): number {
+    if (!ids.length) return 0;
+    return this.tx(() => {
+      for (const id of ids) {
+        if (op.action === 'trash') this.trashPage(id);
+        else if (op.action === 'restore') this.restorePage(id);
+        else this.updatePage(id, { props: op.props });
+      }
+      return ids.length;
+    });
+  }
+
   restorePage(id: string): Page {
     this.db.prepare('UPDATE pages SET deleted_at = NULL WHERE id = ?').run(id);
     return this.page(id);

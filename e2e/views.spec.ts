@@ -89,7 +89,7 @@ test('filter, sort, group, hide, reorder and resize columns; all kept after relo
   await s.getByRole('switch', { name: 'Show Tags' }).click();
   await expect(view(page, 'Documents').getByRole('columnheader', { name: 'Tags' })).toHaveCount(0);
   for (let i = 0; i < 4; i++) await s.getByRole('button', { name: 'Move Created left' }).click();
-  await expect(view(page, 'Documents').getByRole('columnheader').first()).toHaveText('Created');
+  await expect(view(page, 'Documents').getByRole('columnheader').nth(1)).toHaveText('Created'); // after the select-all box
   // Group by Doc status.
   await s.getByRole('tab', { name: /Group/ }).click();
   await choose('Group by', 'Doc status');
@@ -109,7 +109,7 @@ test('filter, sort, group, hide, reorder and resize columns; all kept after relo
   await expect.poll(async () => Math.round((await th.boundingBox())!.width)).toBeLessThan(before - 60);
 
   await page.reload();
-  await expect(view(page, 'Documents').getByRole('columnheader').first()).toHaveText('Created');
+  await expect(view(page, 'Documents').getByRole('columnheader').nth(1)).toHaveText('Created'); // after the select-all box
   await expect(view(page, 'Documents').getByRole('row', { name: /Published 1/ })).toBeVisible();
   await expect(view(page, 'Documents').getByRole('button', { name: 'Gamma plan' })).toHaveCount(0);
   await expect.poll(async () => Math.round((await view(page, 'Documents').getByRole('columnheader', { name: 'Title' }).boundingBox())!.width)).toBeLessThan(before - 60);
@@ -183,4 +183,44 @@ test('Types: create, rename, delete; never both Epic and Story; one Epic per Sto
   const epic = page.locator('dt', { hasText: /^Epic$/ }).locator('xpath=following-sibling::dd[1]');
   await expect(epic.getByRole('button', { name: /Epic two/ })).toBeVisible();
   await expect(epic.getByRole('button', { name: /Epic one/ })).toHaveCount(0);
+});
+
+test('select several rows (shift for a range), set a property on all, move them to Trash, undo', async ({ page }) => {
+  await page.goto('/');
+  await nav(page, 'Backlog').click();
+  for (const t of ['One', 'Two', 'Three']) await addRow(page, 'Stories', t);
+  const stories = view(page, 'Stories');
+  await stories.getByRole('checkbox', { name: 'Select One' }).click();
+  await stories.getByRole('checkbox', { name: 'Select Three' }).click({ modifiers: ['Shift'] });
+  const bar = page.getByRole('toolbar', { name: '3 selected' });
+  await expect(bar).toBeVisible();
+  for (const t of ['One', 'Two', 'Three']) await expect(stories.getByRole('checkbox', { name: `Select ${t}` })).toBeChecked();
+
+  await bar.getByRole('button', { name: 'Set…' }).click();
+  await page.getByRole('option', { name: 'Status', exact: true }).click();
+  await page.getByRole('option', { name: 'In progress' }).click();
+  for (const t of ['One', 'Two', 'Three']) await expect(rowOf(page, 'Stories', t)).toContainText('In progress');
+
+  await bar.getByRole('button', { name: 'Move to Trash' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Move to Trash' }).click();
+  await expect(stories.getByRole('button', { name: 'Two', exact: true })).toHaveCount(0);
+  await page.getByRole('status').getByRole('button', { name: 'Undo' }).click();
+  for (const t of ['One', 'Two', 'Three']) await expect(stories.getByRole('button', { name: t, exact: true })).toBeVisible();
+
+  // What a table filters on can be set too: Action items move between Eisenhower quadrants.
+  await nav(page, 'Action items').click();
+  await addRow(page, 'Important & urgent', 'Renew passport');
+  await view(page, 'Important & urgent').getByRole('checkbox', { name: 'Select Renew passport' }).click();
+  await page.getByRole('toolbar', { name: '1 selected' }).getByRole('button', { name: 'Set…' }).click();
+  await page.getByRole('option', { name: 'Eisenhower priority' }).click();
+  await page.getByRole('option', { name: 'Important & not urgent', exact: true }).click();
+  await expect(view(page, 'Important & not urgent').getByRole('button', { name: 'Renew passport', exact: true })).toBeVisible();
+  await expect(page.getByRole('toolbar')).toHaveCount(0);
+  await nav(page, 'Backlog').click();
+
+  // Esc lets go of a selection.
+  await stories.getByRole('checkbox', { name: 'Select all in Stories' }).check();
+  await expect(page.getByRole('toolbar', { name: /\d+ selected/ })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('toolbar')).toHaveCount(0);
 });

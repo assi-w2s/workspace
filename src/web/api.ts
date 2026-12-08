@@ -36,6 +36,8 @@ export const api = {
   update: (id: string, patch: { title?: string; types?: string[]; props?: Record<string, PropertyValue>; body?: unknown }) => call<Page>('PATCH', `/api/pages/${id}`, patch),
   move: (id: string, before: string | null, after: string | null) => call<Page>('POST', `/api/pages/${id}/move`, { before, after }),
   trash: (id: string) => call<void>('DELETE', `/api/pages/${id}`),
+  bulk: (ids: string[], op: { action: 'trash' } | { action: 'restore' } | { action: 'set'; props: Record<string, PropertyValue> }) =>
+    call<{ count: number }>('POST', '/api/pages/bulk', { ids, ...op }),
   restore: (id: string) => call<Page>('POST', `/api/pages/${id}/restore`),
   trashList: () => call<Page[]>('GET', '/api/trash'),
   home: (today: string) => call<Home>('GET', `/api/home?today=${today}`),

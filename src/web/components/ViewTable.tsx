@@ -14,6 +14,7 @@ import { useWs } from '../state.tsx';
 import { formatDate, rememberTitle, Value } from './Cell.tsx';
 import { PropertyEditor } from './PropertyEditor.tsx';
 import { AUTO_LABEL, ViewSettings } from './ViewSettings.tsx';
+import { SelectionBar, useSelection } from './Selection.tsx';
 
 export function useRows(viewId: string, showDone: boolean, version = '', adhoc?: View) {
   const [rows, setRows] = useState<Page[] | null>(null);
@@ -76,21 +77,36 @@ export function ViewTable({ view: saved, heading, showDone = false, adhoc = fals
     await reload();
   };
 
+  const order = group ? groupRows(rows ?? [], group).flatMap((g) => g.rows.map((r) => r.id)) : (rows ?? []).map((r) => r.id);
+  const sel = useSelection(saved.id, order);
+  // Properties the bar can set on many rows at once: the ones this table shows, except values worked out from others.
+  // Also what the table filters or groups on, so rows can move between tables (an Eisenhower quadrant, the Backlog to a Sprint).
+  const settable = [...new Set([...cols.map((c) => c.field), ...view.filter.map((f) => f.field), ...(view.groupBy ? [view.groupBy] : [])])]
+    .map((f) => props.get(f)).filter((p): p is NonNullable<typeof p> => !!p && p.id !== 'points_done' && !(p.kind === 'sprint' && !boot.sprints.length));
+  const span = cols.length + (rankOrdered ? 1 : 0) + 1;
+  const allOn = order.length > 0 && sel.ids.length === order.length;
+
   const width = (c: ViewColumn) => widths[c.field] ?? c.width;
   const numeric = (field: string) => props.get(field)?.kind === 'number' || field === 'points';
   const label = (field: string) => AUTO_LABEL[field] ?? props.get(field)?.name ?? field;
 
   const body = (list: Page[], groupValue?: string | null) => (
     <>
-      {list.map((p) => <Row key={p.id} page={p} cols={cols} draggable={rankOrdered} onError={setFailed} />)}
-      <NewRow view={view} adhoc={adhoc} span={cols.length + (rankOrdered ? 1 : 0)} extra={group && groupValue ? { [group.id]: group.multiple ? [groupValue] : groupValue } : undefined} />
+      {list.map((p) => <Row key={p.id} page={p} cols={cols} draggable={rankOrdered} onError={setFailed}
+        selected={sel.has(p.id)} onSelect={(range) => sel.toggle(p.id, range)} />)}
+      <NewRow view={view} adhoc={adhoc} span={span} extra={group && groupValue ? { [group.id]: group.multiple ? [groupValue] : groupValue } : undefined} />
     </>
   );
 
   const table = (
-    <table className="grid" style={{ tableLayout: Object.keys(widths).length || cols.some((c) => c.width) ? 'fixed' : undefined }}>
+    <table className={`grid${sel.ids.length ? ' selecting' : ''}`} style={{ tableLayout: Object.keys(widths).length || cols.some((c) => c.width) ? 'fixed' : undefined }}>
       <thead>
         <tr>
+          <th className="pick" style={{ width: 30 }}>
+            <input type="checkbox" className="check" aria-label={`Select all in ${view.name}`} checked={allOn} disabled={!order.length}
+              ref={(el) => { if (el) el.indeterminate = sel.ids.length > 0 && !allOn; }}
+              onChange={(e) => sel.all(e.target.checked)} />
+          </th>
           {rankOrdered && <th style={{ width: 28 }} aria-label="Drag" />}
           {cols.map((c) => (
             <th key={c.field} aria-label={label(c.field)} className={numeric(c.field) ? 'num' : undefined} style={{ width: width(c) ?? (c.field === 'title' ? '40%' : undefined), position: 'relative' }}>
@@ -107,7 +123,7 @@ export function ViewTable({ view: saved, heading, showDone = false, adhoc = fals
       {group ? (
         groupRows(rows ?? [], group).map((g) => (
           <tbody key={g.key ?? 'none'}>
-            <tr className="grouprow"><td colSpan={cols.length}>{g.label} <span className="faint">{g.rows.length}</span></td></tr>
+            <tr className="grouprow"><td colSpan={span}>{g.label} <span className="faint">{g.rows.length}</span></td></tr>
             {body(g.rows, g.key)}
           </tbody>
         ))
@@ -135,6 +151,7 @@ export function ViewTable({ view: saved, heading, showDone = false, adhoc = fals
       <div className="frame">
         {rankOrdered ? <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>{table}</DndContext> : table}
       </div>
+      <SelectionBar ids={sel.ids} props={settable} clear={sel.clear} onError={setFailed} />
     </section>
   );
 }
@@ -167,7 +184,9 @@ function Resizer({ onResize, onDone, label }: { onResize: (w: number) => void; o
   );
 }
 
-function Row({ page: p, cols, draggable, onError }: { page: Page; cols: ViewColumn[]; draggable: boolean; onError: (m: string) => void }) {
+function Row({ page: p, cols, draggable, onError, selected, onSelect }: {
+  page: Page; cols: ViewColumn[]; draggable: boolean; onError: (m: string) => void; selected: boolean; onSelect: (range: boolean) => void;
+}) {
   const { boot, props, open } = useWs();
   const sortable = useSortable({ id: p.id, disabled: !draggable });
   const style: CSSProperties = draggable
@@ -188,7 +207,12 @@ function Row({ page: p, cols, draggable, onError }: { page: Page; cols: ViewColu
   };
 
   return (
-    <tr ref={sortable.setNodeRef} style={style} className={sortable.isDragging ? 'dragging' : undefined}>
+    <tr ref={sortable.setNodeRef} style={style} className={[sortable.isDragging && 'dragging', selected && 'selected'].filter(Boolean).join(' ') || undefined}>
+      <td className="pick">
+        <input type="checkbox" className="check" aria-label={`Select ${p.title || 'Untitled'}`} checked={selected}
+          onClick={(e) => onSelect(e.shiftKey)} onChange={() => {}}
+          onKeyDown={(e) => { if (e.key === ' ') { e.preventDefault(); onSelect(e.shiftKey); } }} />
+      </td>
       {draggable && (
         <td className="grip">
           <button className="icon quiet" aria-label={`Drag ${p.title || 'Untitled'} to reorder`} {...sortable.attributes} {...sortable.listeners}>

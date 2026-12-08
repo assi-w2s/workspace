@@ -4,6 +4,7 @@
 //  - in a Section, /Table view to insert a View block.
 import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
 import { BlockNoteSchema, type BlockNoteEditor, createExtension, defaultBlockSpecs, defaultInlineContentSpecs, filterSuggestionItems, insertOrUpdateBlockForSlashMenu } from '@blocknote/core';
+import { SuggestionMenu } from '@blocknote/core/extensions';
 import { createReactBlockSpec, createReactInlineContentSpec, getDefaultReactSlashMenuItems, SuggestionMenuController, useCreateBlockNote } from '@blocknote/react';
 import { BlockNoteView } from '@blocknote/mantine';
 import '@blocknote/mantine/style.css';
@@ -153,6 +154,7 @@ export function Editor({ pageId, initial, onSave, section = false, onReady }: {
   };
 
   return (
+    <div className="editor" onKeyDownCapture={(e) => enterPastEmptyMenu(e, editor)}>
     <BlockNoteView
       editor={editor}
       theme={boot.settings.theme ?? 'dark'}
@@ -166,7 +168,7 @@ export function Editor({ pageId, initial, onSave, section = false, onReady }: {
         }, 500);
       }}
     >
-      <SuggestionMenuController triggerCharacter="/" getItems={async (q) => slashItems(q)} />
+      <SuggestionMenuController triggerCharacter="/" shouldOpen={slashAtWordStart} getItems={async (q) => slashItems(q)} />
       <SuggestionMenuController
         triggerCharacter="@"
         getItems={async (query) => {
@@ -182,5 +184,28 @@ export function Editor({ pageId, initial, onSave, section = false, onReady }: {
         }}
       />
     </BlockNoteView>
+    </div>
   );
+}
+
+/** "/" opens the menu only at the start of a line or after a space, as in Notion: "30/07/2025" is just text. */
+const slashAtWordStart = (tr: { selection: { $from: { parent: { type: { isInGroup: (g: string) => boolean }; textBetween: (a: number, b: number) => string }; parentOffset: number } } }) => {
+  const $f = tr.selection.$from;
+  if ($f.parent.type.isInGroup('tableContent')) return false;
+  const before = $f.parentOffset ? $f.parent.textBetween($f.parentOffset - 1, $f.parentOffset) : '';
+  return before === '' || /\s/.test(before);
+};
+
+/** With the "/" menu open and nothing matching, Enter closes it and does what Enter does (a new line). */
+function enterPastEmptyMenu(e: React.KeyboardEvent, editor: EditorHandle) {
+  if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+  const menu = document.getElementById('bn-suggestion-menu');
+  if (!menu || menu.querySelector('[id^="bn-suggestion-menu-item-"]')) return;
+  e.preventDefault();
+  e.stopPropagation();
+  editor.getExtension(SuggestionMenu)?.closeMenu();
+  const view = editor.prosemirrorView;
+  if (!view) return;
+  const ev = new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', shiftKey: e.shiftKey, bubbles: true, cancelable: true });
+  view.someProp('handleKeyDown', (f) => f(view, ev));
 }

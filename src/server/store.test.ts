@@ -241,3 +241,19 @@ test('Daily Work: one Page from the start (also added to an existing database), 
   assert.equal(new Store(file).page(DAILY_WORK).title, 'Daily Work');
   rmSync(tmp, { recursive: true });
 });
+
+test('bulk: the same values on several Pages, several to Trash and back; one refusal changes none', () => {
+  const s = new Store(':memory:');
+  const a = s.createPage({ title: 'A', types: ['action'] });
+  const b = s.createPage({ title: 'B', types: ['action'] });
+  const status = s.properties().find((p) => p.id === 'status')!;
+  const done = status.options!.find((o) => o.group === 'done')!.id;
+  assert.equal(s.bulk([a.id, b.id], { action: 'set', props: { status: done } }), 2);
+  assert.deepEqual([s.page(a.id), s.page(b.id)].map((p) => p.props.status), [done, done]);
+  s.bulk([a.id, b.id], { action: 'trash' });
+  assert.equal(s.trash().length, 2);
+  s.bulk([a.id, b.id], { action: 'restore' });
+  assert.equal(s.trash().length, 0);
+  assert.throws(() => s.bulk([a.id, DAILY_WORK], { action: 'trash' }), Invalid);
+  assert.equal(s.page(a.id).deletedAt, null, 'A stays, since the whole change was refused');
+});

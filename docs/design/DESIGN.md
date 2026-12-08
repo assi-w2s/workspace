@@ -52,3 +52,9 @@ App icon (`src/web/public/icon.svg`, PNGs rendered from it): a lime-to-teal grad
 
 ## Daily Work
 One diary Page (pink, NotePencil) under Home in the sidebar and the first card on Home (newest line, when written). Home cards, 3 a row: Daily Work, Action items, Meetings, then Backlog, Sprints, Manuals; other Sections after. Newest day on top: "Today" adds the date (dd/mm/yyyy) as an H2 at the top, once a day; it opens with the cursor at the end of the newest day. Claude adds to it with the add_to_daily_work tool. Editor shortcuts: `> ` toggle list, `" ` quote, ⌘⌥Q quote.
+
+## Selecting several rows
+Every table has a checkbox column at the left (shown on hover, always once something is ticked); the header box selects all, Shift-click a range. A bar at the bottom: "N selected · Set… · Open · Move to Trash · ×". Set… offers the table's columns plus what it filters or groups on (Eisenhower priority, Sprint), and sets one value on every row in one step. Move to Trash asks first, then offers Undo for 8 s. Esc or × clears. Ticking in another table clears the first.
+
+## Editor
+Headings: H1 2.6em, H2 2.1em, H3 1.45em. "/" opens the menu only at the start of a line or after a space (dates like 30/07/2025 stay text); with no match, Enter closes the menu and starts a new line.

@@ -17,9 +17,14 @@ export function confirm(opts: ConfirmOptions): Promise<boolean> {
     document.body.appendChild(host);
     const root = createRoot(host);
     const back = document.activeElement as HTMLElement | null;
+    let closed = false;
     const done = (ok: boolean) => {
-      root.unmount();
-      host.remove();
+      if (closed) return;
+      closed = true;
+      // Unmount after this event: unmounting a root from inside its own handler can leave its listeners behind
+      // (a hidden dialog that kept swallowing Escape).
+      host.style.display = 'none';
+      setTimeout(() => { root.unmount(); host.remove(); });
       back?.focus?.();
       resolve(ok);
     };
