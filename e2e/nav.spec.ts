@@ -132,3 +132,19 @@ test('Daily Work: a link under Home; Today adds dd/mm/yyyy at the top once a day
   await expect(ed.locator('[data-content-type="paragraph"]').nth(2)).toHaveText('Next entry.');
   await expect(ed.locator('h2').last()).toHaveText('01/12/2026');
 });
+
+test('⌘⇧W closes the current tab; closing the last one lands on Home', async ({ page }) => {
+  await page.goto('/p/sec-backlog');
+  await nav(page, 'Meetings').click({ modifiers: ['Meta'] });
+  await expect(page.getByRole('tab', { selected: true })).toHaveText('Meetings');
+  const tabs = await page.getByRole('tab').count();
+
+  await page.keyboard.press('Meta+Shift+KeyW');
+  await expect(page.getByRole('tab')).toHaveCount(tabs - 1);
+  await expect(page.getByRole('tab', { name: 'Meetings' })).toHaveCount(0);
+
+  for (let i = 0; i < tabs + 1; i++) await page.keyboard.press('Meta+Shift+KeyW');
+  await expect(page.getByRole('tab')).toHaveCount(1);
+  await expect(page.getByRole('tab', { selected: true })).toHaveText('Home');
+  await expect(page).toHaveURL(/\/p\/home$/);
+});
