@@ -38,7 +38,7 @@ export function createApp(store: Store, opts: { branches?: BranchReader } = {}):
     return c.json(store.runAdhoc(view, done));
   });
   app.get('/api/sprints/ended', (c) => c.json(store.endedSprints(c.req.query('today') ?? new Date().toISOString().slice(0, 10))));
-  app.get('/api/search', (c) => c.json(store.search(c.req.query('q') ?? '')));
+  app.get('/api/search', (c) => c.json(store.search(c.req.query('q') ?? '', 20, c.req.query('type') || undefined)));
   app.put('/api/sections/order', async (c) => {
     store.orderSections(await c.req.json<string[]>());
     return c.json(store.sections());
@@ -48,7 +48,8 @@ export function createApp(store: Store, opts: { branches?: BranchReader } = {}):
 
   app.get('/api/pages/:id', (c) => {
     const id = c.req.param('id');
-    return c.json({ page: store.page(id), backlinks: store.backlinks(id) });
+    const page = store.page(id);
+    return c.json({ page, backlinks: store.backlinks(id), ...(page.types.includes('epic') ? { stories: store.storiesOf(id) } : {}) });
   });
   app.post('/api/pages', async (c) => c.json(store.createPage(await c.req.json()), 201));
   app.patch('/api/pages/:id', async (c) => c.json(store.updatePage(c.req.param('id'), await c.req.json())));

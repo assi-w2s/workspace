@@ -161,12 +161,11 @@ test('a Story shows local branches containing its id, linked to GitHub from the 
 });
 
 test('"/" in the middle of text (a date) stays text; with nothing matching, Enter still starts a new line', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Daily Work', exact: true }).click();
+  // Its own Page: tests run side by side on one database.
+  const doc = await (await page.request.post('/api/pages', { data: { title: 'Slash test', types: ['doc'] } })).json();
+  await page.goto(`/p/${doc.id}`);
   const ed = page.locator('.bn-editor');
   await ed.click();
-  await page.keyboard.press('Meta+ArrowDown');
-  await page.keyboard.press('Enter');
   await page.keyboard.type('### 30/07/2025');
   await expect(page.locator('#bn-suggestion-menu')).toHaveCount(0);
   await page.keyboard.press('Enter');

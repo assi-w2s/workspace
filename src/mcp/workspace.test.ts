@@ -91,3 +91,13 @@ test('add_to_daily_work: under today\'s dd/mm/yyyy heading at the top, newest da
   const c = (await ws.getPage('Daily Work')).content;
   assert.equal(c, `## ${r.added_under}\n\nBuilt the diary tool.\n\n- and tested it\n\n## 01/01/2020\n\nold`);
 });
+
+test('Epics: get_page lists its Stories; a non-Epic as Epic is refused with a clear message', async () => {
+  const { ws } = setup();
+  const epic = await ws.createPage({ title: 'Export', type: 'Epic' });
+  await ws.createPage({ title: 'Write files', type: 'Story', properties: { Epic: epic.ws! } });
+  const doc = await ws.createPage({ title: 'A doc', type: 'Document' });
+  assert.deepEqual((await ws.getPage(epic.ws!)).stories, [`${(await ws.getPage('Write files')).ws} Write files`]);
+  assert.equal((await ws.getPage('Write files')).properties.Status, 'Not started');
+  await assert.rejects(ws.updatePage({ page: 'Write files', properties: { Epic: doc.id } }), /must be an Epic/);
+});

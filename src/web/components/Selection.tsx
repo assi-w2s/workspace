@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowSquareOut, PencilSimple, Trash, X } from '@phosphor-icons/react';
 import type { Page, Property, PropertyValue } from '../../core/model.ts';
 import { api } from '../api.ts';
+import { relationTarget } from '../../core/points.ts';
 import { useWs } from '../state.tsx';
 import { confirm } from './Confirm.tsx';
 import { OptionList, Popover } from './Menu.tsx';
@@ -147,7 +148,7 @@ function BulkValue({ prop, n, set }: { prop: Property; n: number; set: (v: Prope
   const [text, setText] = useState('');
   useEffect(() => {
     if (prop.kind !== 'relation') return;
-    const t = setTimeout(() => api.search(q).then((r) => setHits(r.slice(0, 10))), 80);
+    const t = setTimeout(() => api.search(q, relationTarget(prop.id)?.type).then((r) => setHits(r.slice(0, 10))), 80);
     return () => clearTimeout(t);
   }, [q, prop.kind]);
   const head = <p className="selset-head faint">{prop.name} for {n} {n === 1 ? 'page' : 'pages'}</p>;
@@ -166,7 +167,7 @@ function BulkValue({ prop, n, set }: { prop: Property; n: number; set: (v: Prope
     case 'relation':
       return (
         <div className="selset">{head}
-          <OptionList label={prop.name} placeholder="Find a page by title or id" onQuery={setQ}
+          <OptionList label={prop.name} placeholder={relationTarget(prop.id) ? 'Find an Epic by title or id' : 'Find a page by title or id'} onQuery={setQ}
             options={[...hits.map((p) => ({ id: p.id, name: p.title || 'Untitled', hint: p.number !== null ? visibleId(p.number) : undefined, tone: 'plain' })), clear]}
             onPick={(id) => { const p = hits.find((h) => h.id === id); if (p) rememberTitle(p); pickOne(id, true); }} />
         </div>

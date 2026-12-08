@@ -88,3 +88,9 @@ export function PageLink({ id }: { id: string }) {
 export function rememberTitle(p: Pick<Page, 'id' | 'title' | 'number'>): void {
   titleCache.set(p.id, { title: p.title, number: p.number });
 }
+
+/** "WS-4 Title" for a Page already seen, or null. */
+export function labelOf(id: string): string | null {
+  const t = titleCache.get(id);
+  return t ? `${t.number !== null ? visibleId(t.number) + ' ' : ''}${t.title || 'Untitled'}` : null;
+}

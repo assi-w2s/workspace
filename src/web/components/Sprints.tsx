@@ -61,7 +61,7 @@ export function SprintsPage({ section }: { section: Page }) {
   );
 
   return (
-    <div className="content">
+    <div className="content wide">
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         <div className="section-head"><SectionIcon name="pulse" big /><h1 className="title">{section.title}</h1></div>
         <p className="lede">Optional. A Story in a Sprint leaves the Backlog. Nothing moves on its own.</p>

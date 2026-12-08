@@ -33,3 +33,8 @@ export function typesProblem(types: string[]): string | null {
 export function needsNumber(types: string[]): boolean {
   return types.includes('epic') || types.includes('story');
 }
+
+/** What a relation may link to: the Epic property links only to Epics. Undefined: any Page. */
+export function relationTarget(propId: string): { type: string; single: boolean } | undefined {
+  return propId === 'epic' ? { type: 'epic', single: true } : undefined;
+}

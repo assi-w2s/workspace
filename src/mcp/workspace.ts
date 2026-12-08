@@ -203,7 +203,8 @@ export class Workspace {
       sprints: b.sprints.map((s) => ({ name: s.name, starts_on: s.startsOn, ends_on: s.endsOn, phase: phase(s, today()) })),
       people: b.people.map((p) => p.name),
       notes: [
-        'Epic and Story Pages get a WS id (WS-12). A Page is never both an Epic and a Story; a Story has at most one Epic (property "Epic").',
+        'Epic and Story Pages get a WS id (WS-12). A Page is never both an Epic and a Story; a Story has at most one Epic (property "Epic"), which must be an Epic; an Epic has none. An Epic\'s points are the sum of its Stories\' and cannot be set.',
+        'New Stories, Epics and Action items start "Not started".',
         'A Story with an empty Sprint is in the Backlog. Set Sprint to a Sprint name, "current", or "Backlog".',
         'Action items are ordered by "Eisenhower priority".',
         'The owner\'s running diary is the Page "Daily Work", newest day on top under a dd/mm/yyyy heading. Add to it with add_to_daily_work.',
@@ -220,7 +221,7 @@ export class Workspace {
   async getPage(ref: string) {
     const b = await this.boot();
     const p = await this.findPage(ref);
-    const { backlinks } = await this.call<{ backlinks: { id: string; number: number | null; title: string }[] }>('GET', `/api/pages/${p.id}`);
+    const { backlinks, stories } = await this.call<{ backlinks: { id: string; number: number | null; title: string }[]; stories?: Page[] }>('GET', `/api/pages/${p.id}`);
     const labels = new Map<string, string>();
     const ctx: LinkCtx = {
       pageLabel: (id) => labels.get(id) ?? id,
@@ -235,6 +236,7 @@ export class Workspace {
       ...(await this.withRelations(b, p)),
       content: blocksToMarkdown(p.body, ctx).replace(/\[(\[\[[^\]]+\]\])\]\([^)]+\)/g, '$1'),
       linked_from: backlinks.map((x) => `${x.number !== null ? visibleId(x.number) + ' ' : ''}${x.title}`),
+      ...(stories ? { stories: stories.map(this.label) } : {}),
     };
   }
 

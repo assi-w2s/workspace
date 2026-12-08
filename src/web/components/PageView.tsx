@@ -1,11 +1,13 @@
 // One Page: Title, Types and Properties at the top, the body below, then "Linked from".
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CopySimple, GitBranch, Trash } from '@phosphor-icons/react';
 import type { Page, PropertyValue } from '../../core/model.ts';
 import { visibleId } from '../../core/git.ts';
 import { api, type Backlink, type BranchLink } from '../api.ts';
 import { useWs } from '../state.tsx';
-import { formatDate, rememberTitle } from './Cell.tsx';
+import { formatDate, labelOf, rememberTitle } from './Cell.tsx';
+import { OptionList, Popover } from './Menu.tsx';
+import { epicOf } from '../../core/points.ts';
 import { confirm } from './Confirm.tsx';
 import { Editor } from './Editor.tsx';
 import { PropertyEditor, TagPicker } from './PropertyEditor.tsx';
@@ -21,6 +23,7 @@ export function PageView({ id }: { id: string }) {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [showEmpty, setShowEmpty] = useState(false);
   const [title, setTitleDraft] = useState('');
+  const [stories, setStories] = useState<Page[] | undefined>(undefined);
 
   useEffect(() => {
     let live = true;
@@ -32,6 +35,7 @@ export function PageView({ id }: { id: string }) {
         setPage(r.page);
         setTitleDraft(r.page.title);
         setBacklinks(r.backlinks);
+        setStories(r.stories);
         setTitle(id, r.page.title || 'Untitled');
         rememberTitle(r.page);
       })
@@ -44,11 +48,15 @@ export function PageView({ id }: { id: string }) {
     const pull = () => api.page(id).then((r) => {
       setPage((prev) => (prev ? { ...r.page, body: prev.body } : prev));
       setBacklinks(r.backlinks);
+      setStories(r.stories);
       if (!(document.activeElement as HTMLElement | null)?.matches('input.title')) setTitleDraft(r.page.title);
     }).catch(() => {});
+    // An Epic shows its Stories and their points: any edit may change them.
+    const pullEpic = () => { if (stories !== undefined) pull(); };
     window.addEventListener('ws:external', pull);
-    return () => window.removeEventListener('ws:external', pull);
-  }, [id]);
+    window.addEventListener('ws:changed', pullEpic);
+    return () => { window.removeEventListener('ws:external', pull); window.removeEventListener('ws:changed', pullEpic); };
+  }, [id, stories !== undefined]);
 
   if (error) return <div className="content page"><p className="error">{error}</p></div>;
   if (!page) return <div className="content page"><p className="dim">Loading…</p></div>;
@@ -76,7 +84,8 @@ export function PageView({ id }: { id: string }) {
   };
 
   const isEpic = page.types.includes('epic');
-  const props = boot.properties.filter((p) => !(isEpic && p.id === 'points'));
+  // An Epic's points are its Stories', and an Epic has no Epic: both show apart, not as editors.
+  const props = boot.properties.filter((p) => !(isEpic && (p.id === 'points' || p.id === 'epic')));
   const filled = props.filter((p) => !isEmpty(page.props[p.id]));
   const empty = props.filter((p) => isEmpty(page.props[p.id]));
   const typeName = (t: string) => boot.types.find((x) => x.id === t)?.name ?? t;
@@ -101,6 +110,10 @@ export function PageView({ id }: { id: string }) {
           <>
             <dt>Points</dt>
             <dd>{String(page.props.points_done ?? 0)} of {String(page.props.points ?? 0)} done <span className="faint">(sum of its Stories)</span></dd>
+            <dt>Stories</dt>
+            <dd><EpicStories epic={page} stories={stories ?? []} onError={setSaveError} /></dd>
+            <dt className="faint">Epic</dt>
+            <dd className="faint" title="Stories belong to Epics; an Epic has none">Not for an Epic</dd>
           </>
         )}
         {(showEmpty ? props : filled).map((p) => (
@@ -143,6 +156,56 @@ export function PageView({ id }: { id: string }) {
           <Trash size={13} aria-hidden="true" /> Move to Trash
         </button>
       </div>
+    </div>
+  );
+}
+
+/** An Epic's Stories: open one, take one out of the Epic, or add Stories to it. */
+function EpicStories({ epic, stories, onError }: { epic: Page; stories: Page[]; onError: (m: string) => void }) {
+  const { boot, open } = useWs();
+  const [adding, setAdding] = useState(false);
+  const [q, setQ] = useState('');
+  const [hits, setHits] = useState<Page[]>([]);
+  const addBtn = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!adding) return;
+    const t = setTimeout(() => api.search(q, 'story').then(setHits), 80);
+    return () => clearTimeout(t);
+  }, [q, adding]);
+  const status = boot.properties.find((p) => p.id === 'status');
+  const setEpic = async (story: string, v: string[] | null) => {
+    try { await api.update(story, { props: { epic: v } }); } catch (e) { onError((e as Error).message); }
+    announceChange();
+  };
+  const ws = (p: Page) => (p.number !== null ? visibleId(p.number) : '');
+  const opts = hits.filter((h) => !stories.some((s) => s.id === h.id)).map((h) => {
+    const other = epicOf(h);
+    const otherEpic = other ? (labelOf(other) ?? 'another Epic') : null;
+    return { id: h.id, name: h.title || 'Untitled', tone: 'plain', hint: [ws(h), otherEpic && `now in ${otherEpic}`].filter(Boolean).join(' · ') };
+  });
+  return (
+    <div className="epic-stories" role="group" aria-label="Stories of this Epic">
+      {stories.map((p) => {
+        const st = status?.options?.find((o) => o.id === p.props.status);
+        return (
+          <span key={p.id} className="epic-story">
+            <span className="dim">{ws(p)}</span>
+            <button className="linkbtn" onClick={(e) => open(p.id, { newTab: e.metaKey })}>{p.title || 'Untitled'}</button>
+            {st && <span className={`pill ${st.group}`}>{st.name}</span>}
+            {typeof p.props.points === 'number' && <span className="faint">{p.props.points} pt</span>}
+            <button className="tag-x" aria-label={`Take ${p.title || 'Untitled'} out of this Epic`} title="Take out of this Epic" onClick={() => setEpic(p.id, null)}>×</button>
+          </span>
+        );
+      })}
+      <button ref={addBtn} type="button" className="prop-trigger add" aria-label="Add a Story to this Epic" aria-expanded={adding} onClick={() => setAdding((a) => !a)}>
+        <span className="faint">{stories.length ? '+ Add a Story' : 'No Stories yet. + Add one'}</span>
+      </button>
+      {adding && (
+        <Popover anchor={addBtn} label="Add a Story to this Epic" width={360} onClose={() => setAdding(false)}>
+          <OptionList label="Find a Story" placeholder="Find a Story by title or id" empty="No Story matches" onQuery={setQ} options={opts}
+            onPick={(sid) => { const h = hits.find((x) => x.id === sid); if (h) rememberTitle(h); setEpic(sid, [epic.id]); setAdding(false); }} />
+        </Popover>
+      )}
     </div>
   );
 }

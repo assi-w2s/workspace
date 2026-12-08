@@ -109,7 +109,7 @@ export function ViewTable({ view: saved, heading, showDone = false, adhoc = fals
           </th>
           {rankOrdered && <th style={{ width: 28 }} aria-label="Drag" />}
           {cols.map((c) => (
-            <th key={c.field} aria-label={label(c.field)} className={numeric(c.field) ? 'num' : undefined} style={{ width: width(c) ?? (c.field === 'title' ? '40%' : undefined), position: 'relative' }}>
+            <th key={c.field} aria-label={label(c.field)} className={numeric(c.field) ? 'num' : undefined} style={{ width: width(c) ?? (c.field === 'title' ? '32%' : undefined), position: 'relative' }}>
               {label(c.field)}
               <Resizer
                 onResize={(w) => setWidths((x) => ({ ...x, [c.field]: w }))}
@@ -151,9 +151,14 @@ export function ViewTable({ view: saved, heading, showDone = false, adhoc = fals
       <div className="frame">
         {rankOrdered ? <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>{table}</DndContext> : table}
       </div>
-      <SelectionBar ids={sel.ids} props={settable} clear={sel.clear} onError={setFailed} />
+      <SelectionBar ids={sel.ids} props={settableFor(settable, (rows ?? []).filter((r) => sel.has(r.id)))} clear={sel.clear} onError={setFailed} />
     </section>
   );
+}
+
+/** An Epic's points are its Stories' and an Epic has no Epic: with an Epic selected, neither can be set. */
+function settableFor<P extends { id: string }>(list: P[], selected: Page[]): P[] {
+  return selected.some((p) => p.types.includes('epic')) ? list.filter((p) => p.id !== 'points' && p.id !== 'epic') : list;
 }
 
 function Resizer({ onResize, onDone, label }: { onResize: (w: number) => void; onDone: (w: number) => void; label: string }) {

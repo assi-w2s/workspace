@@ -63,6 +63,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .scroll { flex: 1; overflow-y: auto; }
 .content { max-width: 1040px; padding: 40px 48px 96px; display: flex; flex-direction: column; gap: 28px; }
 .content.page { max-width: 860px; gap: 20px; }
+/* Pages of tables (Sections, Sprints) use the width there is. */
+.content.wide { max-width: 1680px; width: 100%; box-sizing: border-box; }
 
 h1.title { margin: 0; font-size: 32px; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; }
 input.title { margin: 0; font-size: 32px; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; border: 0; background: none; padding: 0; width: 100%; outline: none; }
@@ -366,3 +368,11 @@ kbd { font: inherit; font-size: 11px; padding: 0 4px; border: 1px solid var(--bo
 .selset.pad .selset-head { padding: 0; }
 @keyframes selbar-in { from { opacity: 0; transform: translate(-50%, 10px); } }
 @media (prefers-reduced-motion: reduce) { .selbar { animation: none; } }
+
+/* An Epic's Stories */
+.epic-stories { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.epic-story { display: inline-flex; align-items: center; gap: 8px; }
+.epic-story .linkbtn { color: var(--ink); text-decoration: none; }
+.epic-story .linkbtn:hover { text-decoration: underline; }
+.epic-story .tag-x { opacity: 0.5; }
+.epic-story:hover .tag-x, .epic-story .tag-x:focus-visible { opacity: 1; }

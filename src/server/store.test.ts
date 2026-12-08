@@ -257,3 +257,38 @@ test('bulk: the same values on several Pages, several to Trash and back; one ref
   assert.throws(() => s.bulk([a.id, DAILY_WORK], { action: 'trash' }), Invalid);
   assert.equal(s.page(a.id).deletedAt, null, 'A stays, since the whole change was refused');
 });
+
+test('Epic rules: a Story\'s Epic must be an Epic; an Epic has no Epic; an Epic lists its Stories', () => {
+  const s = fresh();
+  const epic = s.createPage({ title: 'Export', types: ['epic'] });
+  const action = s.createPage({ title: 'Renew passport', types: ['action'] });
+  const story = s.createPage({ title: 'Write files', types: ['story'], props: { epic: [epic.id], points: 3 } });
+  assert.throws(() => s.updatePage(story.id, { props: { epic: [action.id] } }), /Epic must be an Epic/);
+  assert.throws(() => s.createPage({ title: 'x', types: ['story'], props: { epic: [story.id] } }), /Epic must be an Epic/);
+  assert.throws(() => s.updatePage(epic.id, { props: { epic: [s.createPage({ title: 'Other', types: ['epic'] }).id] } }), /An Epic has no Epic/);
+  // Turning a Page with an Epic into an Epic lets go of that Epic.
+  const note = s.createPage({ title: 'Note', types: ['story'], props: { epic: [epic.id] } });
+  assert.equal(s.updatePage(note.id, { types: ['epic'] }).props.epic, undefined);
+  assert.deepEqual(s.storiesOf(epic.id).map((p) => p.title), ['Write files']);
+  s.trashPage(story.id);
+  assert.deepEqual(s.storiesOf(epic.id), [], 'Stories in Trash are not listed');
+});
+
+test('a new Story, Epic or Action item starts Not started, unless a status is given; other Pages have none', () => {
+  const s = fresh();
+  const notStarted = s.properties().find((p) => p.id === 'status')!.options!.find((o) => o.group === 'not_started')!.id;
+  const inProgress = s.properties().find((p) => p.id === 'status')!.options!.find((o) => o.group === 'in_progress')!.id;
+  assert.equal(s.createPage({ title: 'a', types: ['story'] }).props.status, notStarted);
+  assert.equal(s.createPage({ title: 'b', types: ['epic'] }).props.status, notStarted);
+  assert.equal(s.createPage({ title: 'c', viewId: 'v-iu' }).props.status, notStarted);
+  assert.equal(s.createPage({ title: 'd', types: ['story'], props: { status: inProgress } }).props.status, inProgress);
+  assert.equal(s.createPage({ title: 'e', types: ['doc'] }).props.status, undefined);
+});
+
+test('search can keep to one Type', () => {
+  const s = fresh();
+  s.createPage({ title: 'Export epic', types: ['epic'] });
+  s.createPage({ title: 'Export story', types: ['story'] });
+  assert.deepEqual(s.search('export', 20, 'epic').map((p) => p.title), ['Export epic']);
+  assert.equal(s.search('', 20, 'story').length, 1);
+});

@@ -4,6 +4,7 @@ import type { Page, Property, PropertyValue, SelectOption } from '../../core/mod
 import { visibleId } from '../../core/git.ts';
 import { sprintLabel } from '../../core/sprints.ts';
 import { api } from '../api.ts';
+import { relationTarget } from '../../core/points.ts';
 import { useWs } from '../state.tsx';
 import { formatDate, PageLink, rememberTitle, today } from './Cell.tsx';
 import { OptionList, Popover, Tag, type Opt } from './Menu.tsx';
@@ -67,7 +68,11 @@ export function TagPicker({ label, options, value, multiple, set, onCreate, auto
 }
 
 /** Link other Pages: search by title or WS id. */
-function RelationPicker({ label, value, set, self, autoFocus, onDone }: { label: string; value: PropertyValue; set: Set; self: string; autoFocus?: boolean; onDone?: () => void }) {
+function RelationPicker({ label, value, set, self, autoFocus, onDone, type, single }: {
+  label: string; value: PropertyValue; set: Set; self: string; autoFocus?: boolean; onDone?: () => void;
+  /** Only Pages of this Type (Epic links to Epics). */ type?: string;
+  /** One Page: picking replaces it. */ single?: boolean;
+}) {
   const ids = asList(value);
   const [open, setOpen] = useState(!!autoFocus);
   const [q, setQ] = useState('');
@@ -75,7 +80,7 @@ function RelationPicker({ label, value, set, self, autoFocus, onDone }: { label:
   const ref = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) return;
-    const t = setTimeout(() => api.search(q).then((r) => setHits(r.filter((p) => p.id !== self).slice(0, 10))), 80);
+    const t = setTimeout(() => api.search(q, type).then((r) => setHits(r.filter((p) => p.id !== self).slice(0, 10))), 80);
     return () => clearTimeout(t);
   }, [q, open]);
   const close = () => { setOpen(false); onDone?.(); };
@@ -89,11 +94,13 @@ function RelationPicker({ label, value, set, self, autoFocus, onDone }: { label:
       </button>
       {open && (
         <Popover anchor={ref} label={`Link a page to ${label}`} width={340} onClose={close}>
-          <OptionList label={`Find a page for ${label}`} placeholder="Find a page by title or id" onQuery={setQ} selected={ids} multiple
+          <OptionList label={`Find a page for ${label}`} placeholder={type === 'epic' ? 'Find an Epic by title or id' : 'Find a page by title or id'}
+            empty={type === 'epic' ? 'No Epic matches' : undefined} onQuery={setQ} selected={ids} multiple={!single}
             options={hits.map((p) => ({ id: p.id, name: p.title || 'Untitled', hint: p.number !== null ? visibleId(p.number) : undefined, tone: 'plain' }))}
             onPick={(id) => {
               const p = hits.find((h) => h.id === id);
               if (p) rememberTitle(p);
+              if (single) { set(ids.includes(id) ? [] : [id]); close(); return; }
               set(ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]);
             }} />
         </Popover>
@@ -133,6 +140,6 @@ export function PropertyEditor({ prop, page, set, autoFocus, onDone }: { prop: P
           options={boot.sprints.map((s) => ({ id: s.id, name: s.name, tone: 'plain', hint: `${sprintLabel(s.id, boot.sprints, today()).replace(/^.*\((.*)\)$/, '$1')} · ${formatDate(s.startsOn)} – ${formatDate(s.endsOn)}` }))} />
       );
     case 'relation':
-      return <RelationPicker label={prop.name} value={value} set={set} self={page.id} autoFocus={af} onDone={onDone} />;
+      return <RelationPicker label={prop.name} value={value} set={set} self={page.id} autoFocus={af} onDone={onDone} {...relationTarget(prop.id)} />;
   }
 }

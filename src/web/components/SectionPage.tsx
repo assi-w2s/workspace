@@ -62,7 +62,7 @@ export function SectionPage({ section }: { section: Page }) {
   };
 
   return (
-    <div className="content">
+    <div className="content wide">
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         <div className="section-head">
         <SectionIcon name={typeof section.props.icon === 'string' ? section.props.icon : undefined} big />

@@ -63,11 +63,11 @@ _Avoid_: Priority (alone, which on the tasks side means **Rank**), quadrant
 ## Tasks
 
 **Epic**:
-A **Page** of Type Epic that groups **Stories**; its story points are the sum of its Stories' points.
+A **Page** of Type Epic that groups **Stories**; its story points are the sum of its Stories' points and cannot be set. Its Page lists its Stories (add, take out). An Epic has no Epic.
 _Avoid_: Project, initiative
 
 **Story**:
-A **Page** of Type Story: a piece of planned work, related to at most one **Epic** and placed in at most one **Sprint**.
+A **Page** of Type Story: a piece of planned work, related to at most one **Epic** (which must be an Epic) and placed in at most one **Sprint**. A new Story, Epic or Action item starts "Not started".
 _Avoid_: Ticket, issue, task
 
 **Sprint**:

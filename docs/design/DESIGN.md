@@ -58,3 +58,9 @@ Every table has a checkbox column at the left (shown on hover, always once somet
 
 ## Editor
 Headings: H1 2.6em, H2 2.1em, H3 1.45em. "/" opens the menu only at the start of a line or after a space (dates like 30/07/2025 stay text); with no match, Enter closes the menu and starts a new line.
+
+## Epics
+The Epic picker (cell, Page, Set…) lists only Epics and holds one: a pick replaces it. An Epic's Page shows Points (sum of its Stories), a Stories row (WS id, title, status, points; × takes one out; "+ Add a Story" lists Stories only, hinting if one is in another Epic) and Epic greyed out ("Not for an Epic"). With an Epic selected, Set… offers neither Points nor Epic.
+
+## Width
+Pages of tables (Sections, Sprints) are wide (up to 1680px); documents and Home keep their reading width. A table's Title column defaults to 32%.

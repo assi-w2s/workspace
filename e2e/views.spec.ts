@@ -174,12 +174,12 @@ test('Types: create, rename, delete; never both Epic and Story; one Epic per Sto
   await expect(page.getByRole('button', { name: 'Type', exact: true })).toHaveText('StoryMeeting');
 
   await page.getByRole('button', { name: /empty/ }).click();
-  await page.getByRole('button', { name: 'Link a page to Epic' }).click();
+  // The Epic picker holds one Epic: each pick replaces the last and closes.
   for (const name of ['Epic one', 'Epic two']) {
+    await page.getByRole('button', { name: 'Link a page to Epic' }).click();
     await page.getByRole('combobox', { name: 'Find a page for Epic' }).fill(name);
     await page.getByRole('option', { name: new RegExp(name) }).click();
   }
-  await page.keyboard.press('Escape');
   const epic = page.locator('dt', { hasText: /^Epic$/ }).locator('xpath=following-sibling::dd[1]');
   await expect(epic.getByRole('button', { name: /Epic two/ })).toBeVisible();
   await expect(epic.getByRole('button', { name: /Epic one/ })).toHaveCount(0);

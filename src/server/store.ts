@@ -5,7 +5,10 @@ import { latestLine } from '../core/diary.ts';
 import { BUILT_IN_SECTIONS, DAILY_WORK, type Page, type Person, type Property, type PropertyValue, type Sprint, type Type, type View } from '../core/model.ts';
 import { rankAfterLast, rankBetween } from '../core/rank.ts';
 import { linkedPageIds, plainText } from '../core/links.ts';
-import { epicPoints, needsNumber, typesProblem } from '../core/points.ts';
+import { epicOf, epicPoints, needsNumber, typesProblem } from '../core/points.ts';
+
+/** Types whose new Pages get the first "Not started" status. */
+const STARTS_NOT_STARTED = ['story', 'epic', 'action'];
 import { defaultsFromFilter, indexProperties, isDone, runView, statusGroupOf } from '../core/views.ts';
 import { currentSprint, endedWithUnfinished, nextSprint, validateSprint } from '../core/sprints.ts';
 import { DEFAULT_SETTINGS, PROPERTIES, SECTIONS, TYPES } from './seed.ts';
@@ -345,6 +348,23 @@ export class Store {
     return { updatedAt: d.updatedAt, last };
   }
 
+  /** A Story's Epic is an Epic, and an Epic has none. */
+  private checkEpic(types: string[], value: PropertyValue | undefined): void {
+    const ids = value === null || value === undefined ? [] : Array.isArray(value) ? value : [String(value)];
+    if (!ids.length) return;
+    if (types.includes('epic')) throw new Invalid('An Epic has no Epic: Stories belong to Epics.');
+    for (const id of ids) {
+      let target: Page;
+      try { target = this.page(id); } catch { throw new Invalid('The Epic must be an Epic, and that Page is gone.'); }
+      if (!target.types.includes('epic') || target.deletedAt) throw new Invalid(`The Epic must be an Epic; “${target.title || 'Untitled'}” is not one.`);
+    }
+  }
+
+  /** The Stories of an Epic, not in Trash, in Rank order. */
+  storiesOf(epicId: string): Page[] {
+    return this.allPages().filter((p) => p.types.includes('story') && epicOf(p) === epicId).sort((a, b) => (a.rank < b.rank ? -1 : a.rank > b.rank ? 1 : 0));
+  }
+
   runView(viewId: string, showDone = false): Page[] {
     const all = this.allPages();
     const rows = runView(this.view(viewId), all, indexProperties(this.properties()), showDone);
@@ -370,6 +390,12 @@ export class Store {
       props = { ...props, ...(input.props ?? {}) };
       const problem = typesProblem(types);
       if (problem) throw new Invalid(problem);
+      if ('epic' in props) this.checkEpic(types, props.epic);
+      // Stories, Epics and Action items start "Not started".
+      if (props.status === undefined && STARTS_NOT_STARTED.some((t) => types.includes(t))) {
+        const first = this.properties().find((p) => p.id === 'status')?.options?.find((o) => o.group === 'not_started');
+        if (first) props.status = first.id;
+      }
       const ranks = (this.db.prepare('SELECT rank FROM pages').all() as { rank: string }[]).map((r) => r.rank);
       const stamp = this.stamp();
       const page: Page = {
@@ -397,10 +423,12 @@ export class Store {
       const props = { ...cur.props };
       delete props.points_done;
       if (cur.types.includes('epic')) delete props.points; // derived
+      if (patch.props && 'epic' in patch.props) this.checkEpic(types, patch.props.epic);
       for (const [k, v] of Object.entries(patch.props ?? {})) {
         if (v === null || (Array.isArray(v) && v.length === 0)) delete props[k];
         else props[k] = v;
       }
+      if (types.includes('epic')) { delete props.epic; delete props.points; } // an Epic has no Epic; its points are its Stories'
       const number = cur.number ?? (needsNumber(types) ? this.takeNumber() : null);
       const body = 'body' in patch ? patch.body : cur.body;
       this.db
@@ -477,7 +505,9 @@ export class Store {
   }
 
   // ---- search (⌘O) ----
-  search(q: string, limit = 20): Page[] {
+  /** `type`: only Pages of that Type (the Epic picker lists Epics). */
+  search(q: string, limit = 20, type?: string): Page[] {
+    if (type) return this.search(q, 500).filter((p) => p.types.includes(type)).slice(0, limit);
     const s = q.trim();
     if (!s) return (this.db.prepare('SELECT * FROM pages WHERE deleted_at IS NULL ORDER BY updated_at DESC LIMIT ?').all(limit) as unknown as PageRow[]).map(toPage);
     const num = s.match(/^(?:ws-?)?(\d+)$/i);
